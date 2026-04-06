@@ -1,0 +1,63 @@
+{% load static %}
+<div class="sidebar" style="height: 100vh; padding: 2.5rem 1.25rem; display: flex; flex-direction: column;">
+    <div style="margin-bottom: 3.5rem; text-align: center; padding: 0;">
+        <img src="{% static 'img/logo.png' %}" alt="MATEL Logo" style="width: 100%; max-height: 180px; object-fit: contain; display: block; margin: 0 auto;">
+    </div>
+
+    <nav style="flex-grow: 1;">
+        <a href="{% url 'dashboard' %}" class="nav-item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+            <i class="fas fa-desktop"></i> Dashboard
+        </a>
+        <a href="{% url 'index' %}" class="nav-item {% if request.resolver_match.url_name == 'index' %}active{% endif %}" style="display:flex; justify-content:space-between; align-items:center;">
+            <span><i class="fab fa-youtube"></i> YouTube Engine</span>
+            <div style="width:8px; height:8px; border-radius:50%; background:#10b981; box-shadow:0 0 5px rgba(16, 185, 129, 0.5);" title="ONLINE"></div>
+        </a>
+        <div class="nav-item disabled" style="display:flex; justify-content:space-between; align-items:center;">
+            <span><i class="fab fa-tiktok"></i> TikTok Engine</span>
+            <div style="width:8px; height:8px; border-radius:50%; background:#ef4444;" title="OFFLINE"></div>
+        </div>
+        <div class="nav-item disabled" style="display:flex; justify-content:space-between; align-items:center;">
+            <span><i class="fab fa-instagram"></i> Instagram Lab</span>
+            <div style="width:8px; height:8px; border-radius:50%; background:#ef4444;" title="OFFLINE"></div>
+        </div>
+        <div class="nav-item disabled" style="display:flex; justify-content:space-between; align-items:center;">
+            <span><i class="fab fa-twitter"></i> X / Scraper</span>
+            <div style="width:8px; height:8px; border-radius:50%; background:#ef4444;" title="OFFLINE"></div>
+        </div>
+    </nav>
+
+    <div style="background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255,255,255,0.1); padding: 15px; border-radius: 8px; margin-top: auto; text-align: center;">
+        <h4 style="color: var(--accent); font-size: 0.75rem; font-weight: 800; text-transform: uppercase; margin-bottom: 5px;">Engine Support</h4>
+        <p style="color: #94a3b8; font-size: 0.65rem; line-height: 1.4; margin-bottom: 12px; font-weight: 600;">Butuh konsultasi analitik atau pelaporan bug? Hubungi tim admin.</p>
+        <a href="https://wa.me/6281234567890" target="_blank" style="display: block; background: #25D366; color: #fff; text-decoration: none; padding: 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 800; transition: 0.2s;">
+            <i class="fab fa-whatsapp" style="font-size: 1rem; margin-right: 5px; vertical-align: middle;"></i> Hubungi John
+        </a>
+    </div>
+
+</div>
+
+<style>
+    .nav-item { 
+        display: flex; 
+        align-items: center; 
+        gap: 12px; 
+        padding: 10px 12px; 
+        color: #94a3b8; 
+        text-decoration: none; 
+        border-radius: 4px; 
+        margin-bottom: 4px; 
+        transition: all 0.3s ease; 
+        font-size: 0.8rem; 
+        font-weight: 700;
+        cursor: pointer;
+    }
+    .nav-item i { font-size: 0.95rem; color: #64748b; transition: all 0.3s ease; width: 18px; text-align: center;}
+    
+    .nav-item:not(.disabled):hover { background: rgba(245, 176, 65, 0.1); color: #f8fafc; }
+    .nav-item:not(.disabled):hover i { color: var(--accent); }
+    
+    .nav-item.active { background: rgba(245, 176, 65, 0.15); color: var(--accent); border-left: 3px solid var(--accent); }
+    .nav-item.active i { color: var(--accent); }
+    
+    .nav-item.disabled { color: #334155; cursor: not-allowed; opacity: 0.6; }
+</style>

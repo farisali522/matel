@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}MATEL - John Administrator{% endblock %}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { 
+            --primary: #0f172a;        /* Deep Navy / Dark Base */
+            --sidebar: #000000;        /* Pure Black Sidebar to Blend Logo */
+            --accent: #f5b041;         /* Striking Eagle Gold */
+            --border: #e2e8f0;         /* Soft Border */
+            --bg: #f4f7f6;             /* Clean App Background */
+            --text-muted: #64748b;     
+            --text-heading: #0f172a;   
+            --sidebar-width: 260px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+        body { background-color: var(--bg); display: flex; height: 100vh; overflow: hidden; color: var(--text-heading); }
+        
+        /* SIDEBAR ENGINE */
+        .sidebar { 
+            width: var(--sidebar-width); 
+            background: var(--sidebar); 
+            border-right: 1px solid var(--border); 
+            display: flex; 
+            flex-direction: column; 
+            flex-shrink: 0;
+            z-index: 1000;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        /* CONTENT AREA (FLEX COLUMN) */
+        .content-area { 
+            flex-grow: 1; 
+            display: flex; 
+            flex-direction: column; 
+            height: 100vh; 
+            background: #ffffff; 
+            overflow: hidden; 
+            width: 100%; 
+        }
+        
+        .topbar { 
+            height: 64px; 
+            border-bottom: 1px solid var(--border); 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+            padding: 0 1.5rem; 
+            flex-shrink: 0; 
+        }
+        
+        /* SCROLLABLE DATA FIELD */
+        .main-scrollable { 
+            padding: 2.5rem; 
+            overflow-y: auto; 
+            flex-grow: 1; 
+            background: #ffffff;
+        }
+
+        /* FROZEN FOOTER */
+        .frozen-footer {
+            height: 48px;
+            background: #ffffff;
+            border-top: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            padding: 0 2.5rem;
+            flex-shrink: 0;
+            z-index: 50;
+        }
+
+        /* RESPONSIVE QUERIES */
+        @media (max-width: 768px) {
+            .sidebar { 
+                position: fixed; 
+                left: 0; 
+                top: 0; 
+                bottom: 0; 
+                transform: translateX(-100%); 
+            }
+            .sidebar.active { transform: translateX(0); }
+            .sidebar.collapsed { transform: translateX(-100%); margin-left: 0; }
+            .main-scrollable { padding: 1.5rem; }
+            .topbar, .frozen-footer { padding: 0 1rem; }
+        }
+
+        @media (min-width: 769px) {
+            .sidebar.collapsed { 
+                margin-left: calc(-1 * var(--sidebar-width)); 
+                transform: translateX(-100%);
+            }
+        }
+        
+        /* GLOBAL UI COMPONENTS */
+        .card { 
+            background: #ffffff; 
+            border: 1px solid var(--border); 
+            border-radius: 6px; 
+            padding: 1.25rem; 
+            margin-bottom: 1.5rem;
+        }
+        
+        input[type="text"], input[type="number"] { 
+            width: 100%; 
+            padding: 10px 14px; 
+            background: #ffffff;
+            border: 1px solid #e2e8f0; 
+            border-radius: 4px; 
+            font-size: 0.85rem; 
+            outline: none; 
+            color: var(--text-heading);
+        }
+        
+        .btn-minimal {
+            background: #000000; /* Pure Black Navy */
+            color: var(--accent); /* Logo Gold Text */
+            border: 1px solid var(--accent);
+            padding: 11px 20px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 800;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            transition: 0.2s;
+        }
+        .btn-minimal:hover { background: var(--accent); color: #000000; }
+
+        label { 
+            display: block; 
+            margin-bottom: 6px; 
+            font-size: 0.65rem; 
+            font-weight: 800; 
+            color: var(--text-muted); 
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    </style>
+</head>
+<body>
+    {% include 'sidebar.html' %}
+    <div class="content-area">
+        {% include 'navbar.html' %}
+        
+        <main class="main-scrollable">
+            <div class="page-content">
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+
+        <section class="frozen-footer">
+            {% include 'footer.html' %}
+        </section>
+    </div>
+    
+    <script>
+        // TOGGLE ENGINE
+        const toggleBtn = document.getElementById('sidebar-toggle');
+        const sidebar = document.querySelector('.sidebar');
+        
+        toggleBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (window.innerWidth <= 768) {
+                sidebar.classList.toggle('active');
+            } else {
+                sidebar.classList.toggle('collapsed');
+            }
+        });
+
+        document.addEventListener('click', (e) => {
+            if (window.innerWidth <= 768 && !sidebar.contains(e.target) && sidebar.classList.contains('active')) {
+                sidebar.classList.remove('active');
+            }
+        });
+
+        let lastHistoryHash = "";
+        async function updateStatus() {
+            try {
+                const res = await fetch('/status/');
+                const data = await res.json();
+                if(typeof renderHistory === "function") renderHistory(data.history);
+            } catch (e) { console.warn("Stream Error"); }
+        }
+        updateStatus();
+        setInterval(updateStatus, 5000);
+    </script>
+</body>
+</html>

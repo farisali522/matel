@@ -1,0 +1,251 @@
+{% extends 'layout.html' %}
+
+{% block title %}YT Engine - MATEL{% endblock %}
+
+{% block content %}
+<!-- HEADER DASHBOARD (RESPONSIVE) -->
+<div style="margin-bottom: 2.5rem; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:20px;">
+    <div style="flex:1; min-width:250px;">
+        <h1 style="font-size:1.6rem; font-weight:800; color:var(--text-heading); letter-spacing:-0.5px;">YouTube Engine</h1>
+        <p style="color:var(--text-muted); font-size:0.8rem; margin-top:4px; font-weight:600;">MATEL Analytics Lab</p>
+    </div>
+    <div style="display:flex; gap:15px;">
+        <div class="stat-box" style="border:1px solid #e2e8f0; padding:10px 15px; border-radius:4px; background:#fff;"><label style="font-size:0.6rem; color:var(--text-muted); text-transform:uppercase; font-weight:800;">Analytic Objects</label><h4 id="stat-total-files" style="color:var(--text-heading);">0</h4></div>
+        <div class="stat-box" style="border:1px solid #e2e8f0; padding:10px 15px; border-radius:4px; background:#fff;"><label style="font-size:0.6rem; color:var(--text-muted); text-transform:uppercase; font-weight:800;">Data Integrity Rows</label><h4 id="stat-total-data" style="color:var(--accent);">0</h4></div>
+    </div>
+</div>
+
+<!-- SYSTEM ENGINE INFO ALERT -->
+<div id="matel-info-alert" style="position: relative; background-color: #eff6ff; border: 1px solid #bfdbfe; border-left: 4px solid #3b82f6; padding: 15px; margin-bottom: 2rem; border-radius: 4px; color: #1e3a8a; font-size: 0.75rem; font-weight: 600; line-height: 1.6; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
+    <button onclick="document.getElementById('matel-info-alert').style.display='none'" style="position: absolute; top: 12px; right: 15px; background: none; border: none; font-size: 1rem; color: #93c5fd; cursor: pointer; transition: color 0.2s;" onmouseover="this.style.color='#1e3a8a'" onmouseout="this.style.color='#93c5fd'" title="Tutup Info"><i class="fas fa-times"></i></button>
+    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+        <i class="fab fa-youtube" style="color: #ff0000; font-size: 1.2rem;"></i>
+        <b style="font-size: 0.85rem; letter-spacing:0.5px; text-transform:uppercase;">Arsitektur Mesin YouTube MATEL</b>
+    </div>
+    <ul style="margin: 0; padding-left: 28px; list-style-type: square; color:#1e40af;">
+        <li style="margin-bottom:6px;"><b>YouTube Scraping Protocol:</b> Penambangan komentar YouTube dieksekusi memotong jalur enkripsi menggunakan <span style="font-family: monospace; background: #dceafe; padding: 2px 6px; border-radius: 4px; color:#1d4ed8; font-weight:800;">yt-dlp secure-socket API</span>. Data disedot secara diam-diam (Asynchronous/Latar Belakang) agar lalu lintas aplikasi tidak terhambat.</li>
+        <li><b>Analisis Sentimen Otak AI:</b> Menggunakan saraf buatan bahasa murni (Natural Language Processing) dari <span style="font-family: monospace; background: #dceafe; padding: 2px 6px; border-radius: 4px; color:#1d4ed8; font-weight:800;">IndoBERT (RoBERTa Sequence Classification)</span>. Mesin ini didesain khusus mengenali idiom, sarkasme, dan pola ragam bahasa gaul netizen Indonesia untuk melabeli POS/NEU/NEG.</li>
+    </ul>
+</div>
+
+<!-- SECTION 1: EXECUTION PANEL -->
+<div class="card" style="border-top:2px solid var(--primary);">
+    <form id="scrape-form" class="responsive-grid">
+        {% csrf_token %}
+        <div class="form-group-main"><label style="line-height:1.2;">Research Topic (Query) <span style="font-size:0.55rem; color:#94a3b8; font-weight:600; text-transform:none; display:block; margin-top:4px;">(Contoh: "Makan Siang Gratis", "IKN 2024")</span></label><input type="text" name="query" id="query" placeholder="Ketik kata kunci spesifik untuk dicari di YouTube..." required></div>
+        <div class="form-group-sub"><label style="line-height:1.2;">Limit Video Target <span style="font-size:0.55rem; color:#ef4444; font-weight:800; display:block; margin-top:4px;">(Max 50)</span></label><input type="number" name="video_limit" id="video_limit" value="5" min="1" max="50"></div>
+        <div class="form-group-sub"><label style="line-height:1.2;">Komentar per Video <span style="font-size:0.55rem; color:#ef4444; font-weight:800; display:block; margin-top:4px;">(Max 1000)</span></label><input type="number" name="comment_limit" id="comment_limit" value="10" min="1" max="1000"></div>
+        <div class="form-group-btn"><button type="submit" id="submit-btn" class="btn-minimal" style="height:40px; width:100%;"><i class="fas fa-bolt"></i> RUN MINER</button></div>
+    </form>
+</div>
+
+<!-- SECTION 2: LIVE DATABASE TABLE -->
+<div style="margin-top:3rem;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.25rem; padding-bottom:0.75rem; border-bottom:1px solid #eef2f6;">
+        <h3 style="font-size:0.85rem; font-weight:800; color:var(--text-heading); text-transform:uppercase; letter-spacing:1px;">Research Live Database</h3>
+        <span id="sync-indicator" style="font-size:0.6rem; color:var(--text-muted); font-weight:800; text-transform:uppercase;">Core Idle</span>
+    </div>
+    
+    <div style="overflow-x: auto; background:#ffffff; border-radius:4px; border:1px solid #f1f5f9;">
+        <table style="width:100%; min-width:800px; border-collapse:collapse;">
+            <thead>
+                <tr style="text-align:left; background:#fafbfd; border-bottom:1px solid #f1f5f9;">
+                    <th style="padding:1rem; font-size:0.6rem; color:var(--text-muted); text-transform:uppercase; font-weight:800;">Target & Metadata Summary</th>
+                    <th style="padding:1rem; font-size:0.6rem; color:var(--text-muted); text-transform:uppercase; font-weight:800;">Status & AI Analytics</th>
+                    <th style="padding:1rem; font-size:0.6rem; color:var(--text-muted); text-transform:uppercase; text-align:right; font-weight:800;">Commands</th>
+                </tr>
+            </thead>
+            <tbody id="full-history-list">
+                <tr><td colspan="3" style="padding:3rem; text-align:center; color:#cbd5e1; font-size:0.75rem; font-weight:700;">CONNECTING TO DATA STREAM...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+
+
+<script>
+    document.getElementById('scrape-form').onsubmit = async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('submit-btn');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> EXECUTING...';
+        const formData = new FormData(e.target);
+        try {
+            const res = await fetch("{% url 'start_scrape' %}", { method: "POST", body: formData });
+            const data = await res.json();
+            if (data.success) {
+                document.getElementById('query').value = "";
+                setTimeout(updateStatus, 500);
+                setTimeout(() => { btn.disabled = false; btn.innerHTML = '<i class="fas fa-bolt"></i> RUN MINER'; }, 2000);
+            }
+        } catch (err) { btn.disabled = false; }
+    };
+
+    window.renderHistory = function(history) {
+        const container = document.getElementById('full-history-list');
+        const indicator = document.getElementById('sync-indicator');
+        if(!history || history.length === 0) {
+            container.innerHTML = "<tr><td colspan='3' style='padding:4rem; text-align:center;'>DATABASE_EMPTY</td></tr>";
+            return;
+        }
+
+        indicator.innerText = history.some(h => h.status === 'Running' || h.status === 'Analyzing') ? 'CORE_BUSY' : 'CORE_IDLE';
+        indicator.style.color = (indicator.innerText === 'CORE_BUSY') ? '#2563eb' : '#94a3b8';
+
+        container.innerHTML = "";
+        history.forEach((item, idx) => {
+            let statusMarkup = "";
+            let statusText = item.status.toUpperCase();
+            
+            if(item.status === 'Running' || item.status.startsWith('Analyzing')) {
+                statusMarkup = `<span class="st-badge running"><i class="fas fa-circle-notch fa-spin"></i> ${statusText}</span>`;
+            } else if(item.status === 'Completed') {
+                statusMarkup = `<span class="st-badge completed"><i class="fas fa-check-circle"></i> COMPLETE</span>`;
+            } else if(item.status.startsWith('Warning') || item.status.startsWith('AI Error')) {
+                statusMarkup = `<span class="st-badge warning"><i class="fas fa-exclamation-triangle"></i> ${statusText}</span>`;
+            } else {
+                statusMarkup = `<span class="st-badge error">${statusText}</span>`;
+            }
+
+            const totalV = (item.total_v || 0).toLocaleString();
+            const totalL = (item.total_l || 0).toLocaleString();
+            const totalC = (item.videos ? item.videos.reduce((sum, v) => sum + (v.comments || 0), 0) : 0).toLocaleString();
+            const videoCount = (item.videos ? item.videos.length : 0);
+            const stats = item.s_stats || {Positive:"0%", Negative:"0%", Neutral:"0%"};
+
+            let videoDetailHtml = "";
+            if(item.videos && item.videos.length > 0) {
+                const vidId = `vid-pop-${item.task_id}`;
+                const displayStyle = (window.openedVidStats && window.openedVidStats.has(vidId)) ? 'block' : 'none';
+                videoDetailHtml = `
+                <div style="margin-top:10px;">
+                    <button onclick="toggleVidStats('${vidId}')" class="vid-btn"><i class="fas fa-chart-line"></i> VIEW VIDEO STATS</button>
+                    <div id="${vidId}" style="display:${displayStyle}; margin-top:10px; background:#f8fafc; border:1px solid #e2e8f0; padding:10px; border-radius:4px;">
+                        <table style="width:100%; border-collapse:collapse; font-size:0.7rem;">
+                             <tr style="text-align:left; color:#94a3b8; border-bottom:1px solid #eef2f6;">
+                                <th style="padding:5px;">Video Title</th><th style="padding:5px;">YT Upload Date</th><th style="padding:5px;">Views</th><th style="padding:5px;">Likes</th><th style="padding:5px;">YT_Comms</th>
+                            </tr>`;
+                item.videos.forEach(v => {
+                    let vt = v.tanggal_upload || 'N/A';
+                    if (vt !== 'N/A' && vt.length === 10) {
+                        const b_indo = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+                        const [y, m, d] = vt.split('-');
+                        vt = `${parseInt(d)} ${b_indo[parseInt(m)-1]} ${y}`;
+                    }
+                    videoDetailHtml += `<tr style="border-bottom:1px solid #f1f5f9; color:#475569;">
+                        <td style="padding:5px; max-width:200px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                            <a href="https://www.youtube.com/watch?v=${v.video_id}" target="_blank" style="color:var(--primary); text-decoration:none; font-weight:700;" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'">
+                                <i class="fab fa-youtube" style="color:#ff0000; margin-right:4px;"></i> ${v.judul}
+                            </a>
+                        </td>
+                        <td style="padding:5px; font-weight:700; color:#64748b;">${vt}</td>
+                        <td style="padding:5px; font-weight:800;">${v.views.toLocaleString()}</td>
+                        <td style="padding:5px;">${v.likes.toLocaleString()}</td>
+                        <td style="padding:5px; color:#2563eb;">${v.comments || 0}</td>
+                    </tr>`;
+                });
+                videoDetailHtml += `</table></div></div>`;
+            }
+
+            container.innerHTML += `
+                <tr style="border-bottom: 1px solid #f1f5f9; vertical-align:top;">
+                    <td style="padding: 1.25rem 1rem;">
+                        <b style="font-size:0.9rem; color:#1e293b; display:block; margin-bottom: 4px;">${item.query.toUpperCase()}</b>
+                        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px; font-size:0.65rem; font-weight:700; color:#64748b;">
+                            <span><i class="far fa-calendar-alt" style="margin-right:4px; color:#2563eb;"></i> ${item.timestamp}</span>
+                            <span style="color:#cbd5e1;">|</span>
+                            <span>${videoCount} VIDEOS</span>
+                            <span style="color:#cbd5e1;">|</span>
+                            <span style="color:#0f172a;">${totalV} VIEWS</span>
+                            <span style="color:#cbd5e1;">|</span>
+                            <span style="color:#10b981;">${totalL} LIKES</span>
+                            <span style="color:#cbd5e1;">|</span>
+                            <span style="color:#3b82f6;">${totalC} COMMS</span>
+                        </div>
+                        ${videoDetailHtml}
+                    </td>
+                    <td style="padding: 1.25rem 1rem;">
+                         <div style="display:flex; align-items:center; gap:12px; margin-bottom:8px;">
+                            ${statusMarkup}
+                            <span style="font-size:0.8rem; color:#0f172a; font-weight:800;">${item.count} ROWS</span>
+                         </div>
+                         <div style="margin-bottom:8px;">
+                            ${item.is_analyzed ? 
+                                `<span style="font-size:0.5rem; background:#f0fdf4; color:#15803d; padding:2px 6px; border-radius:4px; font-weight:800; border:1px solid #dcfce7; display:inline-flex; align-items:center; gap:4px;"><i class="fas fa-brain"></i> AI READY</span>` : 
+                                `<span style="font-size:0.5rem; background:#fef2f2; color:#b91c1c; padding:2px 6px; border-radius:4px; font-weight:800; border:1px solid #fee2e2; display:inline-flex; align-items:center; gap:4px;"><i class="fas fa-microchip"></i> PENDING AI</span>`
+                            }
+                         </div>
+                         <div style="display:flex; gap:10px; font-size:0.6rem; font-weight:900; text-transform:uppercase;">
+                            <div title="Positive Analysis" style="color:#10b981; background:#f0fdf4; border:1px solid #10b981; padding:2px 8px; border-radius:4px; display:flex; align-items:center; gap:5px;">
+                                <i class="fas fa-smile"></i> ${stats.Positive}
+                            </div>
+                            <div title="Neutral Analysis" style="color:#3b82f6; background:#eff6ff; border:1px solid #3b82f6; padding:2px 8px; border-radius:4px; display:flex; align-items:center; gap:5px;">
+                                <i class="fas fa-meh"></i> ${stats.Neutral}
+                            </div>
+                            <div title="Negative Analysis" style="color:#ef4444; background:#fef2f2; border:1px solid #ef4444; padding:2px 8px; border-radius:4px; display:flex; align-items:center; gap:5px;">
+                                <i class="fas fa-angry"></i> ${stats.Negative}
+                            </div>
+                         </div>
+                    </td>
+                    <td style="padding: 1.25rem 1rem; text-align:right;">
+                        <div style="display:flex; justify-content:flex-end; gap:6px;">
+                            <button onclick="runSentiment(${item.task_id})" class="act-link" style="color:#2563eb;" title="Analyze Sentiment"><i class="fas fa-brain"></i></button>
+                            <a href="/youtube_detail/${item.task_id}/" class="act-link" title="Full Report"><i class="fas fa-file-invoice"></i></a>
+                            <a href="/export_excel/${item.task_id}/" class="act-link" style="color:#10b981;" title="Export Excel"><i class="fas fa-file-excel"></i></a>
+                            <button onclick="deleteDataset('${item.task_id}')" class="act-link" style="color:#ef4444;" title="Purge"><i class="fas fa-trash-alt"></i></button>
+                        </div>
+                    </td>
+                </tr>`;
+        });
+
+        document.getElementById('stat-total-files').innerText = history.length;
+        document.getElementById('stat-total-data').innerText = history.reduce((acc, curr) => acc + (curr.count || 0), 0).toLocaleString();
+    }
+
+    async function runSentiment(task_id) {
+        if(!confirm("RUN AI SENTIMENT CLASSIFICATION? (IndoBERT Engine)")) return;
+        const res = await fetch(`/run_sentiment/${task_id}/`);
+        const data = await res.json();
+        if(data.success) { updateStatus(); }
+    }
+
+    window.openedVidStats = window.openedVidStats || new Set();
+    function toggleVidStats(id) { 
+        const el = document.getElementById(id); 
+        if(el.style.display === 'none') {
+            el.style.display = 'block';
+            window.openedVidStats.add(id);
+        } else {
+            el.style.display = 'none';
+            window.openedVidStats.delete(id);
+        }
+    }
+
+    async function deleteDataset(task_id) { if(!confirm(`PURGE DATASET #${task_id}?`)) return; await fetch('/delete_task/' + task_id + '/'); updateStatus(); }
+</script>
+
+<style>
+    .stat-box { text-align: right; border-right: 1px solid #eef2f6; padding-right: 15px; }
+    .stat-box:last-child { border-right: none; padding-right: 0; }
+    .stat-box h4 { font-size: 1.25rem; font-weight: 800; color: #0f172a; margin-top: 2px; }
+    .st-badge { font-size: 0.5rem; font-weight: 900; padding: 2px 8px; border-radius: 4px; text-transform: uppercase; border: 1px solid #eef2f6; display: flex; align-items: center; gap: 6px; }
+    .st-badge.completed { background: #f0fdf4; color: #15803d; border-color: #dcfce7;}
+    .st-badge.running { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe;}
+    .st-badge.warning { background: #fffbeb; color: #b45309; border-color: #fef3c7;}
+    .st-badge.error { background: #fef2f2; color: #b91c1c; border-color: #fee2e2;}
+    .vid-btn { background: #fff; border: 1px solid #e2e8f0; color: #64748b; font-size: 0.6rem; font-weight: 800; padding: 4px 10px; border-radius: 4px; cursor: pointer; transition: 0.2s;}
+    .vid-btn:hover { background: #f8fafc; color: #0f172a; border-color: #cbd5e1;}
+    .act-link { background: #fff; border: 1px solid #f1f5f9; color: #94a3b8; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; border-radius: 4px; cursor: pointer; text-decoration: none; transition: 0.2s;}
+    .act-link:hover { background: #f8fafc; border-color: #e2e8f0; color: #0f172a; transform: translateY(-1px); border-bottom: 2px solid var(--accent); }
+    .responsive-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 1.5rem; align-items: flex-end; }
+    @media (max-width: 1024px) { .responsive-grid { grid-template-columns: 1fr 1fr; gap: 1rem; } .form-group-main { grid-column: span 2; } }
+    @media (max-width: 550px) { 
+        .responsive-grid { grid-template-columns: 1fr; gap: 1rem; } 
+        .form-group-main, .form-group-sub { grid-column: span 1; }
+        .main-scrollable { padding: 1rem !important; }
+    }
+    .ph { padding: 12px 15px; font-size: 0.6rem; font-weight: 800; color: #94a3b8; text-transform: uppercase; border-bottom: 2px solid #f8fafc; }
+    .pd { padding: 10px 15px; font-size: 0.75rem; color: #475569; border-bottom: 1px solid #f8fafc; }
+</style>
+{% endblock %}

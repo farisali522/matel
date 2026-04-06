@@ -1,0 +1,258 @@
+{% extends 'layout.html' %}
+
+{% block title %}Dashboard - MATEL{% endblock %}
+
+{% block content %}
+<!-- HEADER DASHBOARD (MOBILE OPTIMIZED SEJAJAR) -->
+<div style="margin-bottom: 2rem; display:flex; justify-content:space-between; align-items:flex-end; gap:10px; border-bottom:1px solid #e2e8f0; padding-bottom:15px;">
+    <div style="flex:1;">
+        <h1 style="font-size: clamp(1.2rem, 4vw, 1.6rem); font-weight:800; color:var(--text-heading); letter-spacing:-0.5px; margin:0;">DASHBOARD MATEL</h1>
+        <p style="color:var(--text-muted); font-size: clamp(0.55rem, 2vw, 0.7rem); font-weight:700; margin:0;">Modern Analytics Tracker</p>
+    </div>
+    <div style="background:#ffffff; border:1px solid #e2e8f0; padding:6px 12px; border-radius:6px; box-shadow:0 1px 3px rgba(0,0,0,0.05); display:flex; align-items:center; gap:8px;">
+        <i class="far fa-calendar-alt" style="color:var(--accent); font-size: clamp(0.8rem, 3vw, 1rem);"></i>
+        <div style="text-align:right;">
+            <p style="font-size: clamp(0.6rem, 2.5vw, 0.75rem); font-weight:900; color:var(--text-heading); margin:0; text-transform:uppercase; letter-spacing:0.5px;" id="live-day">...</p>
+            <p style="font-size:0.55rem; color:#64748b; font-weight:800; text-transform:uppercase; letter-spacing:0.5px; margin:0; display:flex; align-items:center; justify-content:flex-end; gap:4px;">
+                <i class="far fa-clock" style="font-size:0.5rem;"></i>
+                <span id="live-date">...</span>
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- MONITORING UTAMA (MOBILE RESPONSIVE BADGES) -->
+<div class="card" style="padding:1rem; border-top:4px solid #ff0000; box-shadow:0 10px 15px -3px rgba(0,0,0,0.1); margin-bottom:2rem;" id="main-monitor-section">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:15px;">
+        <div style="display:flex; align-items:center; gap:10px;">
+             <i class="fab fa-youtube" style="color:#ff0000; font-size:1.4rem;"></i>
+             <h3 style="font-size:0.9rem; font-weight:900; color:var(--text-heading); margin:0; letter-spacing:0.5px;">MONITORING</h3>
+        </div>
+        <div style="display:flex; gap:8px;">
+            <button onclick="toggleViewMode('{{ summary_list.0.date|date:'Y-m-d' }}')" id="btn-context" style="background:#ff0000; color:#fff; border:none; padding:8px 15px; border-radius:6px; font-size:0.65rem; font-weight:900; cursor:pointer; text-transform:uppercase; letter-spacing:1px; display:flex; align-items:center; gap:8px; transition: 0.2s;">
+                <i class="fas fa-comments"></i> KOMEN HARIAN
+            </button>
+            <a href="{% url 'index' %}" style="background:#fff; border:1px solid #e2e8f0; color:#64748b; padding:8px 10px; border-radius:6px; font-size:0.8rem;" title="YouTube Engine"><i class="fas fa-external-link-alt"></i></a>
+        </div>
+    </div>
+
+    <!-- WRAPPER BADGE (FLEX SEJAJAR) -->
+    <div style="display:flex; gap:8px; flex-wrap:nowrap; overflow-x:auto; padding-bottom:10px; -webkit-overflow-scrolling:touch;">
+        <div style="background:#0f172a; color:#fff; padding:5px 10px; border-radius:4px; display:flex; align-items:center; gap:6px; flex-shrink:0;">
+            <div style="width:6px; height:6px; background:#ff0000; border-radius:50%; box-shadow:0 0 5px #ff0000; animation: pulse 1.5s infinite;"></div>
+            <span style="font-size:0.6rem; font-weight:900;">LIVE</span>
+        </div>
+        <div style="font-size:0.75rem; background:rgba(37,99,235,0.05); border:1px solid #2563eb; color:#2563eb; padding:5px 12px; border-radius:4px; font-weight:900; display:flex; align-items:center; gap:12px; flex-shrink:0;">
+            <span><i class="fas fa-video" style="color:#ff0000; margin-right:6px;"></i>{{ today_stats.konten }}</span>
+            <span style="width:1px; height:12px; background:rgba(37,99,235,0.2);"></span>
+            <span><i class="fas fa-comments" style="color:#2563eb; margin-right:6px;"></i>{{ today_stats.komens|default:"0" }}</span>
+        </div>
+        <div style="font-size:0.75rem; background:#f0fdf4; border:1px solid #10b981; color:#10b981; padding:5px 12px; border-radius:6px; font-weight:900; display:flex; align-items:center; gap:8px; flex-shrink:0;">
+            <i class="fas fa-smile" style="font-size:0.9rem;"></i> {{ summary_list.0.pos_count|default:"0" }}
+        </div>
+        <div style="font-size:0.75rem; background:#fef2f2; border:1px solid #ef4444; color:#ef4444; padding:5px 12px; border-radius:6px; font-weight:900; display:flex; align-items:center; gap:8px; flex-shrink:0;">
+            <i class="fas fa-angry" style="font-size:0.9rem;"></i> {{ summary_list.0.neg_count|default:"0" }}
+        </div>
+    </div>
+
+    <!-- LOG RISET AREA -->
+    <div id="grid-log-section" style="margin-top:15px;">
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:15px;">
+            <h4 style="font-size:0.6rem; color:#64748b; text-transform:uppercase; font-weight:900; margin-bottom:15px; display:flex; align-items:center; gap:8px;">
+                <i class="fas fa-stream" style="color:#ff0000;"></i> STREAM LOG :
+            </h4>
+            <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap:15px;">
+                {% for task in summary_list.0.tasks %}
+                <div style="background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:12px; border-left:4px solid #ff0000; box-shadow:0 2px 4px rgba(0,0,0,0.02);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; border-bottom:1px solid #f1f5f9; padding-bottom:8px;">
+                        <b style="font-size:0.75rem; color:#0f172a;">{{ task.query|upper }}</b>
+                        <div style="display:flex; gap:10px;">
+                            <span style="font-size:0.55rem; color:#2563eb; font-weight:900; display:flex; align-items:center; gap:3px;"><i class="fas fa-video" style="color:#ff0000; font-size:0.65rem;"></i>{{ task.v_count }}</span>
+                            <span style="font-size:0.6rem; color:#10b981; font-weight:900; background:#f0fdf4; border:1px solid #10b981; padding:1px 5px; border-radius:3px; display:flex; align-items:center; gap:4px;"><i class="fas fa-smile"></i>{{ task.pos }}</span>
+                            <span style="font-size:0.6rem; color:#ef4444; font-weight:900; background:#fef2f2; border:1px solid #ef4444; padding:1px 5px; border-radius:3px; display:flex; align-items:center; gap:4px;"><i class="fas fa-angry"></i>{{ task.neg }}</span>
+                        </div>
+                    </div>
+                    <div style="max-height:100px; overflow-y:auto; padding-right:5px; margin-top:10px; border-radius:4px; background:rgba(248,250,252,0.5);">
+                        {% for v in task.video_titles %}
+                        <div style="padding:6px 5px; border-bottom:1px dashed #f1f5f9; display:flex; flex-direction:column; gap:4px;">
+                            <div style="display:flex; align-items:flex-start; gap:8px;">
+                                <i class="fab fa-youtube" style="color:#ff0000; font-size:0.65rem; margin-top:3px;"></i>
+                                <a href="https://www.youtube.com/watch?v={{ v.id }}" target="_blank" style="font-size:0.6rem; color:#2563eb; text-decoration:none; font-weight:800; line-height:1.2;">{{ v.judul }}</a>
+                            </div>
+                            <div style="font-size:0.55rem; color:#94a3b8; font-weight:800; padding-left:18px;">
+                                <i class="far fa-clock" style="color:#2563eb;"></i> 
+                                <span class="v-time-label" data-date="{{ v.t_upload }}">...</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% empty %}
+                <div style="padding:20px; text-align:center; color:#94a3b8; font-size:0.7rem;">BELUM ADA OPERASI</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- DEEP DIVE AREA -->
+    <div id="deep-dive-section" style="display:none; margin-top:20px; border-top:1px solid #e2e8f0; padding-top:20px; animation: fadeIn 0.3s ease;">
+        <div style="margin-bottom:15px; display:flex; justify-content:space-between; align-items:center;">
+             <h4 style="font-size:0.8rem; font-weight:900; color:#0f172a; margin:0;"><i class="fas fa-comments" style="color:#ff0000;"></i> SEMUA KOMENTAR (<span id="deep-count">0</span>)</h4>
+             <input type="text" id="deep-search" placeholder="Filter..." onkeyup="filterDeepTable()" style="padding:5px 10px; font-size:0.7rem; border:1px solid #e2e8f0; border-radius:4px; outline:none; width:150px;">
+        </div>
+        <div style="overflow-x:auto; background:#fff; border-radius:8px; border:1px solid #e2e8f0;">
+            <table style="width:100%; border-collapse:collapse; font-size:0.75rem; min-width:600px;">
+                <tbody id="deep-tbody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    @keyframes pulse { 0%{opacity:1;} 50%{opacity:0.6;} 100%{opacity:1;} }
+    @keyframes fadeIn { from{opacity:0; transform:translateY(5px);} to{opacity:1; transform:translateY(0);} }
+    .deep-row:hover { background: #fbfcfd; }
+    ::-webkit-scrollbar { height: 4px; width: 4px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+</style>
+
+<script>
+    let currentDeepData = [];
+    let isCommentView = false;
+
+    function toggleViewMode(date) {
+        if (!isCommentView) { revealAllComments(date); } else { hideDeepDive(); }
+    }
+
+    async function revealAllComments(date) {
+        const gridSection = document.getElementById('grid-log-section');
+        const deepSection = document.getElementById('deep-dive-section');
+        const tbody = document.getElementById('deep-tbody');
+        const btn = document.getElementById('btn-context');
+        gridSection.style.display = 'none';
+        deepSection.style.display = 'block';
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+        try {
+            const res = await fetch(`/view_data/0/?date=${date}`);
+            const result = await res.json();
+            if(result.success) {
+                currentDeepData = result.data;
+                document.getElementById('deep-count').innerText = result.total;
+                renderTable(result.data);
+                btn.innerHTML = '<i class="fas fa-video"></i> KONTEN HARIAN';
+                btn.style.background = '#0f172a';
+                isCommentView = true;
+            }
+        } catch(e) { tbody.innerHTML = '<tr><td>ERROR</td></tr>'; }
+    }
+
+    function renderTable(data) {
+        const tbody = document.getElementById('deep-tbody');
+        let html = "";
+        data.forEach(row => {
+            let sColor = row.sentimen==='Positive'?'#10b981':(row.sentimen==='Negative'?'#ef4444':'#2563eb');
+            let sBg = row.sentimen==='Positive'?'rgba(16,185,129,0.1)':(row.sentimen==='Negative'?'rgba(239,68,68,0.1)':'rgba(37,99,235,0.1)');
+            let sIcon = row.sentimen==='Positive'?'fa-smile':(row.sentimen==='Negative'?'fa-angry':'fa-meh');
+            
+            // LOGIKA JARAK WAKTU RELATIF VIDEO (PRESISI + TANGGAL)
+            let uploadText = "...";
+            if(row.video__tanggal_upload) {
+                const vDate = new Date(row.video__tanggal_upload);
+                const diffV = (new Date() - vDate) / (1000*60*60*24);
+                const dV = Math.floor(diffV);
+                const vShort = vDate.toLocaleDateString('id-ID', {day:'2-digit', month:'short', year:'2-digit'});
+
+                if(dV <= 0) uploadText = `HARI INI (${vShort})`;
+                else if(dV === 1) uploadText = `KEMARIN (${vShort})`;
+                else uploadText = `${dV} HARI LALU (${vShort})`;
+            }
+
+            // LOGIKA JARAK WAKTU RELATIF KOMENTAR (PRESISI + TANGGAL)
+            let commentTimeText = "...";
+            if(row.timestamp_komen) {
+                const cDate = new Date(row.timestamp_komen);
+                const diffMs = (new Date() - cDate);
+                const diffMin = Math.floor(diffMs / (1000 * 60));
+                const diffHour = Math.floor(diffMs / (1000 * 60 * 60));
+                const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+                const cShort = cDate.toLocaleDateString('id-ID', {day:'2-digit', month:'short', year:'2-digit'});
+                
+                if(diffMin < 1) commentTimeText = `BARU SAJA (${cShort})`;
+                else if(diffMin < 60) commentTimeText = `${diffMin} MENIT LALU (${cShort})`;
+                else if(diffHour < 24) commentTimeText = `${diffHour} JAM LALU (${cShort})`;
+                else commentTimeText = `${diffDays} HARI LALU (${cShort})`;
+            }
+
+            html += `<tr class="deep-row" style="border-bottom:1px solid #f1f5f9;">
+                <td style="padding:10px 15px; font-weight:900; color:#0f172a; font-size:0.65rem; width:100px;">${row.task__query.toUpperCase()}</td>
+                <td style="padding:10px 15px; width:150px;">
+                    <a href="${row.url_video}" target="_blank" style="color:#2563eb; text-decoration:none; font-weight:800; font-size:0.6rem; display:block; max-height:32px; overflow:hidden; line-height:1.2; margin-bottom:3px;">${row.video__judul}</a>
+                    <span style="font-size:0.5rem; color:#64748b; font-weight:900; background:#f1f5f9; padding:2px 4px; border-radius:3px;"><i class="far fa-clock"></i> ${uploadText}</span>
+                </td>
+                <td style="padding:10px 15px; color:#1e293b; font-weight:600; line-height:1.4; font-size:0.75rem;">
+                    <div style="font-size:0.55rem; color:#ff0000; font-weight:900; margin-bottom:4px; display:flex; align-items:center; gap:5px;">
+                        <span style="background:rgba(255,0,0,0.1); padding:1px 5px; border-radius:2px;">${commentTimeText}</span>
+                        <span style="color:#94a3b8;">•</span>
+                        <span style="color:#64748b;">@${row.author.replace(/^@/, '')}</span>
+                    </div>
+                    ${row.isi_komentar}
+                </td>
+                <td style="padding:10px 15px; text-align:center; width:60px;">
+                    <div style="font-size:0.9rem; background:${sBg}; border:1px solid ${sColor}; color:${sColor}; width:32px; height:32px; display:flex; align-items:center; justify-content:center; border-radius:50%; margin:0 auto; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);" title="${row.sentimen || 'Neutral'}">
+                        <i class="fas ${sIcon}"></i>
+                    </div>
+                </td>
+            </tr>`;
+        });
+        tbody.innerHTML = html;
+    }
+
+    function filterDeepTable() {
+        const q = document.getElementById('deep-search').value.toLowerCase();
+        const filtered = currentDeepData.filter(r => r.isi_komentar.toLowerCase().includes(q) || r.task__query.toLowerCase().includes(q));
+        renderTable(filtered);
+    }
+
+    function hideDeepDive() {
+        document.getElementById('grid-log-section').style.display = 'block';
+        document.getElementById('deep-dive-section').style.display = 'none';
+        const btn = document.getElementById('btn-context');
+        btn.innerHTML = '<i class="fas fa-comments"></i> KOMEN HARIAN';
+        btn.style.background = '#ff0000';
+        isCommentView = false;
+    }
+
+    function updateDate() {
+        const d = new Date();
+        const elTime = document.getElementById('live-date');
+        const elDay = document.getElementById('live-day');
+        
+        if(elDay) {
+            elDay.innerText = d.toLocaleDateString('id-ID', {weekday:'long', day:'2-digit', month:'short', year:'2-digit'}).toUpperCase();
+        }
+        
+        if(elTime) {
+            const timeStr = d.toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'});
+            elTime.innerText = timeStr.replace(/\./g, ':');
+        }
+        
+        // UPDATE SEMUA LABEL WAKTU VIDEO DI STREAM LOG
+        document.querySelectorAll('.v-time-label').forEach(span => {
+            const raw = span.getAttribute('data-date');
+            if(raw && raw !== 'N/A') {
+                const vDate = new Date(raw);
+                const diffV = (new Date() - vDate) / (1000*60*60*24);
+                const dV = Math.floor(diffV);
+                const vShort = vDate.toLocaleDateString('id-ID', {day:'2-digit', month:'short', year:'2-digit'});
+                
+                let text = "";
+                if(dV <= 0) text = `HARI INI (${vShort})`;
+                else if(dV === 1) text = `KEMARIN (${vShort})`;
+                else text = `${dV} HARI LALU (${vShort})`;
+                span.innerText = text;
+            }
+        });
+    }
+    setInterval(updateDate, 60000); updateDate();
+</script>
+{% endblock %}

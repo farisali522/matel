@@ -1,0 +1,9 @@
+# HANYA BLOKIR DATABASE SQLITE
+db.sqlite3
+db.sqlite3-journal
+
+# OPTIONAL: BLOKIR CACHE (Agar repo tetap bersih)
+__pycache__/
+*.py[cod]
+.env
+venv

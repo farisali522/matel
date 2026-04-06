@@ -1,0 +1,328 @@
+{% extends 'layout.html' %}
+
+{% block title %}MATEL Dataset: {{ task.query }}{% endblock %}
+
+{% block content %}
+<style>
+    .filter-wrapper { display:flex; align-items:center; gap:15px; padding:15px; background:#fafbfd; border-bottom:1px solid #e2e8f0; }
+    .filter-item { display:flex; align-items:center; gap:10px; flex:1; }
+    .search-item { display:flex; align-items:center; gap:10px; width:300px; }
+    .header-info { display:flex; flex-wrap:wrap; align-items:center; gap:8px; line-height:1.6; }
+    @media (max-width: 768px) {
+        .filter-wrapper { flex-direction:column; align-items:stretch; gap:12px; }
+        .search-item { width:100%; }
+        .header-info { font-size:0.7rem; }
+    }
+</style>
+
+<div style="margin-bottom: 2rem; display:flex; flex-direction:column; gap:8px;">
+    <a href="{% url 'index' %}" style="text-decoration:none; color:var(--text-muted); font-size:0.7rem; font-weight:800; display:flex; align-items:center; gap:6px; margin-bottom:5px;">
+        <i class="fas fa-arrow-left"></i> BACK TO DASHBOARD
+    </a>
+    <h1 style="font-size:clamp(1.2rem, 5vw, 1.6rem); font-weight:800; color:var(--text-heading); letter-spacing:-0.5px; text-transform:uppercase; margin:0;">{{ task.query }}</h1>
+    <div class="header-info" style="color:var(--text-muted); font-size:0.75rem; font-weight:700; gap:12px;">
+        <span style="background:#f0fdf4; color:#10b981; padding:2px 6px; border-radius:4px; border:1px solid #10b981; font-size:0.45rem;"><i class="fas fa-check-circle"></i> SCRAP</span>
+        <span style="background:#f0fdf4; color:#10b981; padding:2px 6px; border-radius:4px; border:1px solid #10b981; font-size:0.45rem;"><i class="fas fa-brain"></i> AI</span>
+        <span style="color:#e2e8f0;">|</span> <span id="hdr-rows" style="color:#2563eb; font-weight:800;">0</span> ROWS
+        <span style="color:#e2e8f0;">|</span>
+        <div style="display:flex; gap:8px;">
+            <div style="background:#f0fdf4; border:1px solid #10b981; color:#10b981; padding:3px 10px; border-radius:8px; display:flex; align-items:center; gap:8px; font-size:0.85rem; font-weight:900;">
+                <div style="width:18px; height:18px; background:#10b981; border-radius:50%; flex-shrink:0;"></div>
+                <span id="stat-pos">0%</span>
+            </div>
+            <div style="background:#eff6ff; border:1px solid #3b82f6; color:#3b82f6; padding:3px 10px; border-radius:8px; display:flex; align-items:center; gap:8px; font-size:0.85rem; font-weight:900;">
+                <div style="width:18px; height:18px; background:#3b82f6; border-radius:50%; flex-shrink:0;"></div>
+                <span id="stat-neu">0%</span>
+            </div>
+            <div style="background:#fef2f2; border:1px solid #ef4444; color:#ef4444; padding:3px 10px; border-radius:8px; display:flex; align-items:center; gap:8px; font-size:0.85rem; font-weight:900;">
+                <div style="width:18px; height:18px; background:#ef4444; border-radius:50%; flex-shrink:0;"></div>
+                <span id="stat-neg">0%</span>
+            </div>
+        </div>
+        <span style="color:#e2e8f0;">|</span> <i class="far fa-clock"></i> {{ task.timestamp|date:"d M y" }}
+    </div>
+</div>
+
+<div class="card" style="padding:0; overflow:hidden; border:1px solid #e2e8f0; border-top:2px solid var(--accent);">
+    <div class="filter-wrapper">
+        <div class="filter-item">
+            <span style="font-size:0.7rem; font-weight:900; color:#64748b; text-transform:uppercase; white-space:nowrap;">📹 VIDEO:</span>
+            <select id="video-filter" onchange="window.renderTable()" style="width:100%; max-width:100%; padding:8px 10px; border:1px solid #e2e8f0; border-radius:6px; font-size:0.75rem; font-weight:700; color:#1e293b; outline:none; background:#fff; cursor:pointer;">
+                <!-- Dropdown injected here -->
+            </select>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px; width:180px;">
+            <span style="font-size:0.7rem; font-weight:900; color:#64748b; text-transform:uppercase; white-space:nowrap;"><i class="fas fa-filter"></i> SENTIMEN:</span>
+            <select id="sentiment-filter" onchange="window.renderTable()" style="width:100%; padding:8px 10px; border:1px solid #e2e8f0; border-radius:6px; font-size:0.75rem; font-weight:700; color:#1e293b; outline:none; background:#fff; cursor:pointer;">
+                <option value="ALL">SEMUA</option>
+                <option value="Positive" style="color:#10b981;">POSITIF</option>
+                <option value="Neutral" style="color:#3b82f6;">NETRAL</option>
+                <option value="Negative" style="color:#ef4444;">NEGATIF</option>
+            </select>
+        </div>
+        <div class="search-item">
+            <span style="font-size:0.7rem; font-weight:900; color:#64748b; text-transform:uppercase; white-space:nowrap;"><i class="fas fa-search"></i> CARI:</span>
+            <input type="text" id="keyword-search" onkeyup="window.renderTable()" placeholder="Nama/Komentar..." style="width:100%; padding:8px 10px; border:1px solid #e2e8f0; border-radius:6px; font-size:0.75rem; font-weight:700; color:#1e293b; outline:none; background:#fff;">
+        </div>
+    </div>
+    <div style="overflow-x:auto;">
+        <table id="detail-table" style="width:100%; min-width:800px; border-collapse:collapse; font-size:0.8rem;">
+            <thead id="detail-thead" style="background:#fafbfd; text-align:left; color:var(--text-muted);">
+                <tr>
+                    <th class="ph" id="th-metadata">Video Metadata</th>
+                    <th class="ph">Commenter & Content</th>
+                    <th class="ph" style="width:120px;">Sentimen</th>
+                    <th class="ph" style="width:80px;">Likes</th>
+                    <th class="ph" style="min-width:40px; text-align:center;">ACT</th>
+                </tr>
+            </thead>
+            <tbody id="detail-tbody">
+                <tr><td colspan='5' style='padding:4rem; text-align:center; color:#cbd5e1; font-weight:700;'>PULLING SECURE DATASTREAM...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    window.allDataset = [];
+    window.activeTab = "ALL";
+    window.videoGroups = {};
+
+    document.addEventListener("DOMContentLoaded", async function() {
+        const tbody = document.getElementById('detail-tbody');
+        try {
+            const res = await fetch('/view_data/{{ task.id }}/');
+            const result = await res.json();
+            if(result.success && result.data.length > 0) {
+                window.allDataset = result.data;
+                window.totalRowsDataset = result.data.length;
+                document.getElementById('hdr-rows').innerText = window.totalRowsDataset;
+                
+                // Group by video title with metadata
+                window.allDataset.forEach(r => {
+                    let j = r.video__judul || "Unknown";
+                    if(!window.videoGroups[j]) {
+                        window.videoGroups[j] = { 
+                            count: 0, 
+                            t_upload: r.video__tanggal_upload 
+                        };
+                    }
+                    window.videoGroups[j].count++;
+                });
+
+                renderDropdown();
+                renderTable("ALL");
+            } else { tbody.innerHTML = "<tr><td colspan='5' style='padding:4rem; text-align:center;'>DATA_NOT_FOUND</td></tr>"; }
+        } catch (e) { tbody.innerHTML = "<tr><td colspan='5' style='padding:4rem; text-align:center;'>CONNECTION_ERROR</td></tr>"; }
+    });
+
+    function renderDropdown() {
+        const select = document.getElementById('video-filter');
+        let html = `<option value="ALL">✅ TAMPILKAN SEMUA DATA (${window.allDataset.length} Baris)</option>`;
+        
+        for(let vid in window.videoGroups) {
+            const grp = window.videoGroups[vid];
+            let timeText = "";
+            if(grp.t_upload) {
+                const vD = new Date(grp.t_upload);
+                const diffV = (new Date() - vD) / (1000*60*60*24);
+                const dV = Math.floor(diffV);
+                const vS = vD.toLocaleDateString('id-ID', {day:'2-digit', month:'short', year:'2-digit'});
+                
+                if(dV <= 0) timeText = `[HARI INI (${vS})]`;
+                else if(dV === 1) timeText = `[KEMARIN (${vS})]`;
+                else timeText = `[${dV} HARI LALU (${vS})]`;
+            }
+            
+            html += `<option value="${vid.replace(/"/g, '&quot;')}">${vid} ${timeText} (${grp.count} Komentar)</option>`;
+        }
+        select.innerHTML = html;
+        select.value = window.activeTab;
+    }
+
+    window.renderTable = function() {
+        const tabName = document.getElementById('video-filter').value || "ALL";
+        const sentFilter = document.getElementById('sentiment-filter').value || "ALL";
+        window.activeTab = tabName;
+        
+        const tbody = document.getElementById('detail-tbody');
+        let htmlRows = "";
+        
+        let filtered = window.allDataset;
+        
+        // Filter by Video
+        if(tabName !== "ALL") {
+            filtered = filtered.filter(r => (r.video__judul || "Unknown") === tabName);
+        }
+
+        // Filter by Sentiment
+        if(sentFilter !== "ALL") {
+            filtered = filtered.filter(r => r.sentimen === sentFilter);
+        }
+
+        // Filter by Keyword Search
+        const searchInput = document.getElementById('keyword-search');
+        if(searchInput && searchInput.value.trim() !== "") {
+            const query = searchInput.value.toLowerCase().trim();
+            filtered = filtered.filter(r => 
+                (r.isi_komentar && r.isi_komentar.toLowerCase().includes(query)) ||
+                (r.author && r.author.toLowerCase().includes(query))
+            );
+        }
+        
+        // UPDATE HEADER STATS (REAL TIME)
+        if(filtered.length > 0) {
+            const pos = filtered.filter(r => r.sentimen === 'Positive').length;
+            const neu = filtered.filter(r => r.sentimen === 'Neutral').length;
+            const neg = filtered.filter(r => r.sentimen === 'Negative').length;
+            document.getElementById('stat-pos').innerText = Math.round((pos/filtered.length)*100) + '%';
+            document.getElementById('stat-neu').innerText = Math.round((neu/filtered.length)*100) + '%';
+            document.getElementById('stat-neg').innerText = Math.round((neg/filtered.length)*100) + '%';
+            document.getElementById('hdr-rows').innerText = filtered.length;
+        } else {
+            document.getElementById('stat-pos').innerText = '0%';
+            document.getElementById('stat-neu').innerText = '0%';
+            document.getElementById('stat-neg').innerText = '0%';
+            document.getElementById('hdr-rows').innerText = '0';
+        }
+        
+        const metadataTh = document.getElementById("th-metadata");
+        if(tabName !== "ALL") { if(metadataTh) metadataTh.style.display = 'none'; } 
+        else { if(metadataTh) metadataTh.style.display = ''; }
+
+        filtered.forEach(row => { 
+            let sColor = "#94a3b8";
+            if(row.sentimen === 'Positive') sColor = "#10b981";
+            else if(row.sentimen === 'Negative') sColor = "#ef4444";
+            else if(row.sentimen === 'Neutral') sColor = "#3b82f6";
+            
+            const judul = row.video__judul || "N/A";
+            const views = (row.video__view_count || 0).toLocaleString();
+            const comments = (row.video__total_comms || 0).toLocaleString();
+            const likes = (row.video__like_count || 0).toLocaleString();
+            let videoTimeText = "WAKTU_N/A";
+            if(row.video__tanggal_upload) {
+                const vDate = new Date(row.video__tanggal_upload);
+                const diffV = (new Date() - vDate) / (1000*60*60*24);
+                const dV = Math.floor(diffV);
+                const vShort = vDate.toLocaleDateString('id-ID', {day:'2-digit', month:'short', year:'2-digit'});
+                
+                if(dV <= 0) videoTimeText = `HARI INI (${vShort})`;
+                else if(dV === 1) videoTimeText = `KEMARIN (${vShort})`;
+                else videoTimeText = `${dV} HARI LALU (${vShort})`;
+            }
+
+            // LOGIKA JARAK WAKTU RELATIF KOMENTAR
+            let commentTimeText = "WAKTU_N/A";
+            if(row.timestamp_komen) {
+                const cDate = new Date(row.timestamp_komen);
+                const diffMs = (new Date() - cDate);
+                const diffMin = Math.floor(diffMs / (1000 * 60));
+                const diffHour = Math.floor(diffMs / (1000 * 60 * 60));
+                const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+                const cShort = cDate.toLocaleDateString('id-ID', {day:'2-digit', month:'short', year:'2-digit'});
+                
+                if(diffMin < 1) commentTimeText = `BARU SAJA (${cShort})`;
+                else if(diffMin < 60) commentTimeText = `${diffMin} MIN (${cShort})`;
+                else if(diffHour < 24) commentTimeText = `${diffHour} JAM LALU (${cShort})`;
+                else commentTimeText = `${diffDays} HARI LALU (${cShort})`;
+            }
+
+            let metadataCol = "";
+            if(tabName === "ALL") {
+                metadataCol = `<td class="pd" style="border-right:1px dashed #e2e8f0; width:22%;">
+                    <a href="${row.url_video}" target="_blank" style="font-size:0.7rem; color:#2563eb; font-weight:800; display:block; margin-bottom:5px; line-height:1.2; text-decoration:none;" title="Buka YouTube: ${judul}">
+                        ${judul} <i class="fas fa-external-link-alt" style="font-size:0.55rem;"></i>
+                    </a>
+                    <div style="font-size:0.55rem; color:#94a3b8; font-weight:800; margin-bottom:4px; text-transform:uppercase;">
+                        <i class="far fa-clock" style="color:#2563eb;"></i> VIDEO: ${videoTimeText}
+                    </div>
+                    <div style="display:flex; gap:6px; font-size:0.55rem; color:#64748b; font-weight:800;">
+                        <span><i class="fas fa-eye"></i> ${views}</span>
+                        <span style="color:#e2e8f0;">|</span>
+                        <span><i class="fas fa-comment"></i> ${comments}</span>
+                        <span style="color:#e2e8f0;">|</span>
+                        <span><i class="fas fa-thumbs-up"></i> ${likes}</span>
+                    </div>
+                </td>`;
+            }
+
+            htmlRows += `<tr id="row-${row.id}">
+                ${metadataCol}
+                <td class="pd">
+                    <div style="display:flex; align-items:center; gap:8px; margin-bottom:5px;">
+                        <span style="font-size:0.65rem; color:#0f172a; font-weight:900;">@${row.author.replace(/^@/, '')}</span>
+                        <span style="font-size:0.5rem; color:#ef4444; font-weight:800; background:#fff1f2; padding:2px 5px; border-radius:3px; text-transform:uppercase;">${commentTimeText}</span>
+                    </div>
+                    <div style="font-size:0.8rem; color:#1e293b; line-height:1.4; font-weight:600;">${row.isi_komentar}</div>
+                </td>
+                <td class="pd">
+                    <div style="display:flex; align-items:center; justify-content:center;">
+                        <select onchange="updateManualSentiment(${row.id}, this)" style="font-weight:900; color:${sColor}; font-size:0.65rem; text-transform:uppercase; border:1px solid #e2e8f0; border-radius:6px; padding:5px 8px; background:#fff; outline:none; cursor:pointer; width:100px; box-shadow: 0 1px 2px rgba(0,0,0,0.05);">
+                            <option value="Pending" ${(!row.sentimen || row.sentimen==='Pending') ? 'selected' : ''} style="color:#64748b;">⚪ PENDING</option>
+                            <option value="Positive" ${row.sentimen==='Positive' ? 'selected' : ''} style="color:#10b981;">🟢 POSITIF</option>
+                            <option value="Neutral" ${row.sentimen==='Neutral' ? 'selected' : ''} style="color:#3b82f6;">🔵 NETRAL</option>
+                            <option value="Negative" ${row.sentimen==='Negative' ? 'selected' : ''} style="color:#ef4444;">🔴 NEGATIF</option>
+                        </select>
+                    </div>
+                </td>
+                <td class="pd" style="font-weight:800; color:#64748b; font-size:0.7rem;">
+                    <div style="display:flex; flex-direction:column; gap:4px;">
+                        <span><i class="fas fa-thumbs-up" style="font-size:0.6rem; color:#94a3b8;"></i> ${row.like_komen}</span>
+                        <span style="color:#2563eb;"><i class="fas fa-comments" style="font-size:0.6rem; color:#2563eb;"></i> ${row.reply_count || 0}</span>
+                    </div>
+                </td>
+                <td class="pd" style="text-align:center;">
+                    <button onclick="deleteCommentById(${row.id})" style="background:none; border:none; color:#ef4444; font-size:0.8rem; cursor:pointer; padding:6px;" title="Buang Data"><i class="fas fa-trash-alt"></i></button>
+                </td>
+            </tr>`; 
+        });
+        tbody.innerHTML = htmlRows;
+    }
+
+    async function updateManualSentiment(comment_id, selectEl) {
+        const newLabel = selectEl.value;
+        const colorMap = { "Positive": "#10b981", "Negative": "#ef4444", "Neutral": "#3b82f6", "Pending": "#94a3b8" };
+        selectEl.style.color = colorMap[newLabel] || "#94a3b8";
+        
+        try {
+            await fetch("{% url 'update_sentiment' %}", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "X-CSRFToken": '{{ csrf_token }}' },
+                body: JSON.stringify({ comment_id: comment_id, label: newLabel })
+            });
+        } catch(e) { console.warn("Failed to manually update sentiment."); }
+    }
+
+    async function deleteCommentById(comment_id) {
+        if(!confirm("DELETE THIS COMMENT FROM DATABASE?")) return;
+        try {
+            const res = await fetch('/delete_comment/' + comment_id + '/');
+            const data = await res.json();
+            if(data.success) {
+                // Update Local Dataset Memory
+                window.allDataset = window.allDataset.filter(r => r.id !== comment_id);
+                
+                // Remove row from DOM
+                const row = document.getElementById('row-' + comment_id);
+                if(row) row.remove();
+                
+                // Update Header Rows
+                if(window.totalRowsDataset > 0) {
+                    window.totalRowsDataset -= 1;
+                    document.getElementById('hdr-rows').innerText = window.totalRowsDataset;
+                }
+            } else {
+                alert("Gagal menghapus data.");
+            }
+        } catch(e) {
+            console.error(e);
+        }
+    }
+</script>
+
+<style>
+    .ph { padding: 12px 15px; font-size: 0.6rem; font-weight: 800; color: #94a3b8; text-transform: uppercase; border-bottom: 2px solid #f8fafc; }
+    .pd { padding: 10px 15px; font-size: 0.75rem; color: #475569; border-bottom: 1px solid #f8fafc; }
+</style>
+{% endblock %}

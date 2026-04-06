@@ -1,0 +1,12 @@
+Django==4.2
+pandas
+selenium
+nltk
+deep-translator
+python-decouple
+requests
+numpy
+webdriver-manager
+sqlparse
+asgiref
+tzdata
