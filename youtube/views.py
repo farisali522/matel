@@ -1,17 +1,15 @@
 from django.shortcuts import render, get_object_or_404
 from django.http import JsonResponse, HttpResponse
 from django.contrib.auth.decorators import login_required
-from .models import RisetTask, YouTubeVideo, YouTubeComment
+from .models import RisetTask, YouTubeVideo, YouTubeComment, DailyIssueAnalysis
+from .engine_gemini import run_issue_analysis_worker, serialize_issue_analysis
 import yt_dlp
 import pandas as pd
 import threading
 import json
-import os
 import io
-import time
 from django.utils import timezone
-from django.conf import settings
-from django.db.models import Count, Sum, Case, When, IntegerField
+from django.db.models import Count, Sum, Case, When, IntegerField, F
 from django.db.models.functions import TruncDate
 import datetime
 
@@ -25,6 +23,16 @@ def get_sentiment_classifier():
     except Exception as e:
         print(f"--- AI ERROR: {e} ---")
         return None
+
+
+def _video_upload_sort_key(video):
+    raw_date = (video.tanggal_upload or "").strip()
+    try:
+        parsed_date = datetime.datetime.strptime(raw_date, "%Y-%m-%d").date()
+        return (0, -parsed_date.toordinal(), (video.judul or "").lower())
+    except (TypeError, ValueError):
+        return (1, 0, (video.judul or "").lower())
+
 
 # --- WORKER SCRAPING (ASINKRON) ---
 def scraping_worker(task_id, query, v_limit, c_limit):
@@ -70,6 +78,16 @@ def scraping_worker(task_id, query, v_limit, c_limit):
                             for c in raw_comments[:c_limit]:
                                 isi = c.get('text', '')
                                 if not isi: continue
+                                raw_ts = c.get('timestamp')
+                                comment_timestamp = None
+                                if raw_ts:
+                                    try:
+                                        # Epoch timestamp is absolute time; store as aware UTC datetime.
+                                        comment_timestamp = datetime.datetime.fromtimestamp(
+                                            raw_ts, tz=datetime.timezone.utc
+                                        )
+                                    except (TypeError, ValueError, OSError):
+                                        comment_timestamp = None
                                 
                                 # FILTER ANTI-DUPLIKAT (UNIQUE PER COMMENT ID)
                                 c_id = c.get('id', None)
@@ -82,7 +100,7 @@ def scraping_worker(task_id, query, v_limit, c_limit):
                                         isi_komentar=isi,
                                         like_komen=c.get('like_count', 0),
                                         url_video=v_url,
-                                        timestamp_komen=datetime.datetime.fromtimestamp(c.get('timestamp')) if c.get('timestamp') else None,
+                                        timestamp_komen=comment_timestamp,
                                         reply_count=c.get('reply_count', 0)
                                     )
                     except Exception as ve:
@@ -107,6 +125,7 @@ def scraping_worker(task_id, query, v_limit, c_limit):
 @login_required
 def dashboard(request):
     total_tasks = RisetTask.objects.count()
+    target_issue_date = timezone.localdate()
     
     # Agregasi Video per hari (Berdasarkan jadwal task)
     v_agg = YouTubeVideo.objects.annotate(date=TruncDate('task__timestamp')).values('date').annotate(
@@ -119,6 +138,7 @@ def dashboard(request):
     c_agg = YouTubeComment.objects.annotate(date=TruncDate('task__timestamp')).values('date').annotate(
         total_samples=Count('id'),
         total_pos=Count(Case(When(sentimen='Positive', then=1), output_field=IntegerField())),
+        total_neu=Count(Case(When(sentimen='Neutral', then=1), output_field=IntegerField())),
         total_neg=Count(Case(When(sentimen='Negative', then=1), output_field=IntegerField()))
     ).order_by('date')
     
@@ -131,15 +151,16 @@ def dashboard(request):
             "konten": v['total_konten'] or 0,
             "views": v['total_views'] or 0,
             "komens": v['total_komentar_asli'] or 0,
-            "samples": 0, "pos": 0, "neg": 0
+            "samples": 0, "pos": 0, "neu": 0, "neg": 0
         }
     
     for c in c_agg:
         d_str = c['date'].strftime("%Y-%m-%d") if c['date'] else "Unknown"
         if d_str not in daily_map:
-            daily_map[d_str] = {"date": d_str, "konten": 0, "views": 0, "komens": 0, "samples": 0, "pos": 0, "neg": 0}
+            daily_map[d_str] = {"date": d_str, "konten": 0, "views": 0, "komens": 0, "samples": 0, "pos": 0, "neu": 0, "neg": 0}
         daily_map[d_str]["samples"] = c['total_samples'] or 0
         daily_map[d_str]["pos"] = c['total_pos'] or 0
+        daily_map[d_str]["neu"] = c['total_neu'] or 0
         daily_map[d_str]["neg"] = c['total_neg'] or 0
 
     sorted_daily = sorted(list(daily_map.values()), key=lambda x: x['date'])
@@ -201,7 +222,8 @@ def dashboard(request):
             query_map[q_name]["neg"] += c_qs.filter(sentimen='Negative').count()
             
             # Ambil Judul Video Unik dari Task ini
-            for v in t.vids.all():
+            sorted_videos = sorted(t.vids.all(), key=_video_upload_sort_key)
+            for v in sorted_videos:
                 query_map[q_name]["video_titles"].append({
                     "judul": v.judul, 
                     "id": v.video_id,
@@ -220,12 +242,15 @@ def dashboard(request):
     
     context = {
         "total_tasks": total_tasks,
-        "chart_data_json": json.dumps(sorted_daily),
         "recent_tasks": summary_list,
         "today_stats": custom_stats,
         "summary_list": summary_list,
         "now": datetime.date.today()
     }
+
+    issue_analysis = DailyIssueAnalysis.objects.filter(analysis_date=target_issue_date).first()
+    context["issue_date"] = target_issue_date.isoformat()
+    context["issue_analysis_json"] = json.dumps(serialize_issue_analysis(issue_analysis), ensure_ascii=False)
     return render(request, "content/dashboard.html", context)
 
 @login_required
@@ -253,7 +278,8 @@ def status_api(request):
     for t in all_tasks:
         vids_data = []
         total_v = 0; total_l = 0
-        for v in t.vids.all():
+        sorted_videos = sorted(t.vids.all(), key=_video_upload_sort_key)
+        for v in sorted_videos:
             vids_data.append({
                 "judul": v.judul, 
                 "video_id": v.video_id,
@@ -299,7 +325,9 @@ def view_data_api(request, task_id):
         # Default: Filter per Task ID (YouTube Engine Mode)
         comments_qs = YouTubeComment.objects.filter(task_id=task_id)
         
-    comments = comments_qs.select_related('video', 'task').order_by('-id').values(
+    comments = comments_qs.select_related('video', 'task').order_by(
+        F('timestamp_komen').desc(nulls_last=True), '-id'
+    ).values(
         'id', 'author', 'isi_komentar', 'like_komen', 'url_video', 'sentimen', 'task__query',
         'video__judul', 'video__view_count', 'video__like_count', 'video__total_comms',
         'video__tanggal_upload', 'timestamp_komen', 'reply_count'
@@ -399,6 +427,17 @@ def sentiment_worker(task_id):
 
 @login_required
 def run_sentiment(request, task_id):
+    task = get_object_or_404(RisetTask, id=task_id)
+    if task.status != 'Completed':
+        return JsonResponse({
+            "success": False,
+            "error": "Scraping belum selesai. IndoBERT hanya bisa dijalankan setelah status COMPLETE."
+        }, status=400)
+    if task.is_analyzed:
+        return JsonResponse({
+            "success": False,
+            "error": "Sentiment Analysis sudah dijalankan untuk dataset ini dan tidak bisa diulang."
+        }, status=400)
     threading.Thread(target=sentiment_worker, args=(task_id,)).start()
     return JsonResponse({"success": True})
 

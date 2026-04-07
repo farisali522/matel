@@ -48,3 +48,30 @@ class YouTubeComment(models.Model):
 
     def __str__(self):
         return f"Komentar dari {self.author}"
+
+
+class DailyIssueAnalysis(models.Model):
+    """Ringkasan isu harian yang dihasilkan dari judul video dan komentar."""
+    analysis_date = models.DateField(unique=True)
+    status = models.CharField(max_length=30, default='Pending')
+    stop_requested = models.BooleanField(default=False)
+    headline = models.CharField(max_length=255, blank=True)
+    summary = models.TextField(blank=True)
+    dominant_issues = models.TextField(blank=True)
+    public_response = models.TextField(blank=True)
+    counter_issue = models.TextField(blank=True)
+    support_issue = models.TextField(blank=True)
+    buzzer_analysis = models.TextField(blank=True)
+    recommended_actions = models.TextField(blank=True)
+    source_videos = models.IntegerField(default=0)
+    source_comments = models.IntegerField(default=0)
+    model_name = models.CharField(max_length=100, blank=True)
+    error_message = models.CharField(max_length=255, blank=True)
+    generated_at = models.DateTimeField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-analysis_date']
+
+    def __str__(self):
+        return f"Isu Harian {self.analysis_date}"

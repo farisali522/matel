@@ -65,8 +65,8 @@
             <input type="text" id="keyword-search" onkeyup="window.renderTable()" placeholder="Nama/Komentar..." style="width:100%; padding:8px 10px; border:1px solid #e2e8f0; border-radius:6px; font-size:0.75rem; font-weight:700; color:#1e293b; outline:none; background:#fff;">
         </div>
     </div>
-    <div style="overflow-x:auto;">
-        <table id="detail-table" style="width:100%; min-width:800px; border-collapse:collapse; font-size:0.8rem;">
+    <div style="overflow:auto; max-height:72vh;">
+        <table id="detail-table" style="width:100%; min-width:800px; border-collapse:separate; border-spacing:0; font-size:0.8rem;">
             <thead id="detail-thead" style="background:#fafbfd; text-align:left; color:var(--text-muted);">
                 <tr>
                     <th class="ph" id="th-metadata">Video Metadata</th>
@@ -280,18 +280,38 @@
         tbody.innerHTML = htmlRows;
     }
 
+    function getCsrfToken() {
+        const match = document.cookie.match(/(?:^|; )csrftoken=([^;]+)/);
+        return match ? decodeURIComponent(match[1]) : '';
+    }
+
     async function updateManualSentiment(comment_id, selectEl) {
         const newLabel = selectEl.value;
         const colorMap = { "Positive": "#10b981", "Negative": "#ef4444", "Neutral": "#3b82f6", "Pending": "#94a3b8" };
         selectEl.style.color = colorMap[newLabel] || "#94a3b8";
         
         try {
-            await fetch("{% url 'update_sentiment' %}", {
+            const res = await fetch("{% url 'update_sentiment' %}", {
                 method: "POST",
-                headers: { "Content-Type": "application/json", "X-CSRFToken": '{{ csrf_token }}' },
+                headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() },
                 body: JSON.stringify({ comment_id: comment_id, label: newLabel })
             });
-        } catch(e) { console.warn("Failed to manually update sentiment."); }
+            const data = await res.json();
+            if(!res.ok || !data.success) {
+                throw new Error(data.error || "Gagal menyimpan sentimen.");
+            }
+
+            window.allDataset = window.allDataset.map(row => {
+                if(row.id === comment_id) {
+                    return { ...row, sentimen: newLabel };
+                }
+                return row;
+            });
+            window.renderTable();
+        } catch(e) {
+            console.warn("Failed to manually update sentiment.", e);
+            alert("Sentimen manual gagal disimpan.");
+        }
     }
 
     async function deleteCommentById(comment_id) {
@@ -322,7 +342,7 @@
 </script>
 
 <style>
-    .ph { padding: 12px 15px; font-size: 0.6rem; font-weight: 800; color: #94a3b8; text-transform: uppercase; border-bottom: 2px solid #f8fafc; }
+    .ph { position: sticky; top: 0; z-index: 3; background: #fafbfd; padding: 12px 15px; font-size: 0.6rem; font-weight: 800; color: #94a3b8; text-transform: uppercase; border-bottom: 1px solid #e2e8f0; }
     .pd { padding: 10px 15px; font-size: 0.75rem; color: #475569; border-bottom: 1px solid #f8fafc; }
 </style>
 {% endblock %}

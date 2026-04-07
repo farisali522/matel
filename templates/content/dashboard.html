@@ -26,12 +26,21 @@
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:15px;">
         <div style="display:flex; align-items:center; gap:10px;">
              <i class="fab fa-youtube" style="color:#ff0000; font-size:1.4rem;"></i>
-             <h3 style="font-size:0.9rem; font-weight:900; color:var(--text-heading); margin:0; letter-spacing:0.5px;">MONITORING</h3>
+             <h3 style="font-size:0.9rem; font-weight:900; color:var(--text-heading); margin:0; letter-spacing:0.5px;">MONITORING MINER HARIAN</h3>
         </div>
-        <div style="display:flex; gap:8px;">
-            <button onclick="toggleViewMode('{{ summary_list.0.date|date:'Y-m-d' }}')" id="btn-context" style="background:#ff0000; color:#fff; border:none; padding:8px 15px; border-radius:6px; font-size:0.65rem; font-weight:900; cursor:pointer; text-transform:uppercase; letter-spacing:1px; display:flex; align-items:center; gap:8px; transition: 0.2s;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" onclick="activateDashboardTab('content')" id="tab-content" class="monitor-tab" style="background:#fff; color:#64748b; border:1px solid #e2e8f0; padding:8px 15px; border-radius:6px; font-size:0.65rem; font-weight:900; cursor:pointer; text-transform:uppercase; letter-spacing:1px; display:flex; align-items:center; gap:8px; transition: 0.2s;">
+                <i class="fas fa-video"></i> KONTEN HARIAN
+            </button>
+            <button type="button" onclick="activateDashboardTab('comment')" id="tab-comment" class="monitor-tab" style="background:#fff; color:#64748b; border:1px solid #e2e8f0; padding:8px 15px; border-radius:6px; font-size:0.65rem; font-weight:900; cursor:pointer; text-transform:uppercase; letter-spacing:1px; display:flex; align-items:center; gap:8px; transition: 0.2s;">
                 <i class="fas fa-comments"></i> KOMEN HARIAN
             </button>
+            <button type="button" onclick="activateDashboardTab('issue')" id="tab-issue" class="monitor-tab active" style="background:#0f172a; color:#fff; border:none; padding:8px 15px; border-radius:6px; font-size:0.65rem; font-weight:900; cursor:pointer; text-transform:uppercase; letter-spacing:1px; display:flex; align-items:center; gap:8px; transition: 0.2s;">
+                <i class="fas fa-brain"></i> ISU
+            </button>
+            <a id="issue-export-btn" href="{% url 'export_issue_report_pdf' %}?date={{ issue_date }}" style="background:#fff; color:#0f172a; border:1px solid #e2e8f0; padding:8px 14px; border-radius:6px; font-size:0.65rem; font-weight:900; text-transform:uppercase; letter-spacing:1px; text-decoration:none; display:flex; align-items:center; gap:8px;">
+                <i class="fas fa-file-pdf" style="color:#dc2626;"></i> EXPORT PDF
+            </a>
             <a href="{% url 'index' %}" style="background:#fff; border:1px solid #e2e8f0; color:#64748b; padding:8px 10px; border-radius:6px; font-size:0.8rem;" title="YouTube Engine"><i class="fas fa-external-link-alt"></i></a>
         </div>
     </div>
@@ -40,7 +49,7 @@
     <div style="display:flex; gap:8px; flex-wrap:nowrap; overflow-x:auto; padding-bottom:10px; -webkit-overflow-scrolling:touch;">
         <div style="background:#0f172a; color:#fff; padding:5px 10px; border-radius:4px; display:flex; align-items:center; gap:6px; flex-shrink:0;">
             <div style="width:6px; height:6px; background:#ff0000; border-radius:50%; box-shadow:0 0 5px #ff0000; animation: pulse 1.5s infinite;"></div>
-            <span style="font-size:0.6rem; font-weight:900;">LIVE</span>
+            <span style="font-size:0.6rem; font-weight:900;">Hari Ini</span>
         </div>
         <div style="font-size:0.75rem; background:rgba(37,99,235,0.05); border:1px solid #2563eb; color:#2563eb; padding:5px 12px; border-radius:4px; font-weight:900; display:flex; align-items:center; gap:12px; flex-shrink:0;">
             <span><i class="fas fa-video" style="color:#ff0000; margin-right:6px;"></i>{{ today_stats.konten }}</span>
@@ -56,11 +65,16 @@
     </div>
 
     <!-- LOG RISET AREA -->
-    <div id="grid-log-section" style="margin-top:15px;">
+    <div id="grid-log-section" style="display:none; margin-top:15px;">
         <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:15px;">
-            <h4 style="font-size:0.6rem; color:#64748b; text-transform:uppercase; font-weight:900; margin-bottom:15px; display:flex; align-items:center; gap:8px;">
-                <i class="fas fa-stream" style="color:#ff0000;"></i> STREAM LOG :
-            </h4>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:15px; flex-wrap:wrap;">
+                <h4 style="font-size:0.6rem; color:#64748b; text-transform:uppercase; font-weight:900; margin:0; display:flex; align-items:center; gap:8px;">
+                    <i class="fas fa-stream" style="color:#ff0000;"></i> STREAM LOG :
+                </h4>
+                <button type="button" onclick="copyDailyContentLinks()" style="background:#fff; color:#2563eb; border:1px solid #bfdbfe; padding:7px 11px; border-radius:6px; font-size:0.6rem; font-weight:900; text-transform:uppercase; letter-spacing:0.7px; cursor:pointer; display:flex; align-items:center; gap:7px;">
+                    <i class="fas fa-copy"></i> Salin Semua Link
+                </button>
+            </div>
             <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap:15px;">
                 {% for task in summary_list.0.tasks %}
                 <div style="background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:12px; border-left:4px solid #ff0000; box-shadow:0 2px 4px rgba(0,0,0,0.02);">
@@ -68,6 +82,7 @@
                         <b style="font-size:0.75rem; color:#0f172a;">{{ task.query|upper }}</b>
                         <div style="display:flex; gap:10px;">
                             <span style="font-size:0.55rem; color:#2563eb; font-weight:900; display:flex; align-items:center; gap:3px;"><i class="fas fa-video" style="color:#ff0000; font-size:0.65rem;"></i>{{ task.v_count }}</span>
+                            <span style="font-size:0.55rem; color:#0f172a; font-weight:900; display:flex; align-items:center; gap:3px;"><i class="fas fa-comments" style="color:#2563eb; font-size:0.65rem;"></i>{{ task.c_sample }}</span>
                             <span style="font-size:0.6rem; color:#10b981; font-weight:900; background:#f0fdf4; border:1px solid #10b981; padding:1px 5px; border-radius:3px; display:flex; align-items:center; gap:4px;"><i class="fas fa-smile"></i>{{ task.pos }}</span>
                             <span style="font-size:0.6rem; color:#ef4444; font-weight:900; background:#fef2f2; border:1px solid #ef4444; padding:1px 5px; border-radius:3px; display:flex; align-items:center; gap:4px;"><i class="fas fa-angry"></i>{{ task.neg }}</span>
                         </div>
@@ -77,7 +92,7 @@
                         <div style="padding:6px 5px; border-bottom:1px dashed #f1f5f9; display:flex; flex-direction:column; gap:4px;">
                             <div style="display:flex; align-items:flex-start; gap:8px;">
                                 <i class="fab fa-youtube" style="color:#ff0000; font-size:0.65rem; margin-top:3px;"></i>
-                                <a href="https://www.youtube.com/watch?v={{ v.id }}" target="_blank" style="font-size:0.6rem; color:#2563eb; text-decoration:none; font-weight:800; line-height:1.2;">{{ v.judul }}</a>
+                                <a href="https://www.youtube.com/watch?v={{ v.id }}" target="_blank" data-copy-link="https://www.youtube.com/watch?v={{ v.id }}" style="font-size:0.6rem; color:#2563eb; text-decoration:none; font-weight:800; line-height:1.2;">{{ v.judul }}</a>
                             </div>
                             <div style="font-size:0.55rem; color:#94a3b8; font-weight:800; padding-left:18px;">
                                 <i class="far fa-clock" style="color:#2563eb;"></i> 
@@ -96,14 +111,136 @@
 
     <!-- DEEP DIVE AREA -->
     <div id="deep-dive-section" style="display:none; margin-top:20px; border-top:1px solid #e2e8f0; padding-top:20px; animation: fadeIn 0.3s ease;">
-        <div style="margin-bottom:15px; display:flex; justify-content:space-between; align-items:center;">
+        <div style="margin-bottom:15px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
              <h4 style="font-size:0.8rem; font-weight:900; color:#0f172a; margin:0;"><i class="fas fa-comments" style="color:#ff0000;"></i> SEMUA KOMENTAR (<span id="deep-count">0</span>)</h4>
-             <input type="text" id="deep-search" placeholder="Filter..." onkeyup="filterDeepTable()" style="padding:5px 10px; font-size:0.7rem; border:1px solid #e2e8f0; border-radius:4px; outline:none; width:150px;">
+             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <button type="button" onclick="copyDailyComments()" style="background:#fff; color:#2563eb; border:1px solid #bfdbfe; padding:7px 11px; border-radius:6px; font-size:0.6rem; font-weight:900; text-transform:uppercase; letter-spacing:0.7px; cursor:pointer; display:flex; align-items:center; gap:7px;">
+                    <i class="fas fa-copy"></i> Salin Konten + Komen
+                </button>
+                <input type="text" id="deep-search" placeholder="Filter..." onkeyup="filterDeepTable()" style="padding:5px 10px; font-size:0.7rem; border:1px solid #e2e8f0; border-radius:4px; outline:none; width:150px;">
+             </div>
         </div>
-        <div style="overflow-x:auto; background:#fff; border-radius:8px; border:1px solid #e2e8f0;">
-            <table style="width:100%; border-collapse:collapse; font-size:0.75rem; min-width:600px;">
+        <div style="overflow:auto; max-height:70vh; background:#fff; border-radius:8px; border:1px solid #e2e8f0;">
+            <table style="width:100%; border-collapse:separate; border-spacing:0; font-size:0.75rem; min-width:600px;">
+                <thead>
+                    <tr>
+                        <th style="position:sticky; top:0; z-index:3; background:#f8fafc; color:#475569; text-align:left; padding:12px 15px; font-size:0.62rem; font-weight:900; text-transform:uppercase; letter-spacing:0.7px; border-bottom:1px solid #cbd5e1; width:100px;">Keyword</th>
+                        <th style="position:sticky; top:0; z-index:3; background:#f8fafc; color:#475569; text-align:left; padding:12px 15px; font-size:0.62rem; font-weight:900; text-transform:uppercase; letter-spacing:0.7px; border-bottom:1px solid #cbd5e1; width:150px;">Konten</th>
+                        <th style="position:sticky; top:0; z-index:3; background:#f8fafc; color:#475569; text-align:left; padding:12px 15px; font-size:0.62rem; font-weight:900; text-transform:uppercase; letter-spacing:0.7px; border-bottom:1px solid #cbd5e1;">Komentar</th>
+                        <th style="position:sticky; top:0; z-index:3; background:#f8fafc; color:#475569; text-align:center; padding:12px 15px; font-size:0.62rem; font-weight:900; text-transform:uppercase; letter-spacing:0.7px; border-bottom:1px solid #cbd5e1; width:70px;">Sentimen</th>
+                    </tr>
+                </thead>
                 <tbody id="deep-tbody"></tbody>
             </table>
+        </div>
+    </div>
+
+    <!-- ISSUE AREA -->
+    <div id="issue-section" style="display:block; margin-top:20px; border-top:1px solid #e2e8f0; padding-top:20px; animation: fadeIn 0.3s ease;">
+        <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:14px; padding:20px; box-shadow:0 8px 24px rgba(15,23,42,0.06);">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:15px; flex-wrap:wrap; margin-bottom:14px;">
+                <div>
+                    <h4 style="font-size:0.95rem; font-weight:900; color:#0f172a; margin:0 0 6px 0; display:flex; align-items:center; gap:8px;"><i class="fas fa-brain" style="color:#f97316;"></i> PETA ISU HARIAN</h4>
+                    <p style="margin:0; font-size:0.68rem; color:#64748b; font-weight:700; max-width:720px;">
+                        Tab ini merangkum isu hari ini dari judul video dan seluruh sample komentar harian. Hasil dibuat oleh JohnAI dan bisa dijalankan ulang saat data baru masuk.
+                    </p>
+                </div>
+                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:flex-end;">
+                    <div id="issue-status-badge" style="background:#fff; border:1px solid #fed7aa; color:#9a3412; padding:6px 10px; border-radius:6px; font-size:0.6rem; font-weight:900; text-transform:uppercase; letter-spacing:0.8px;">
+                        MEMUAT STATUS
+                    </div>
+                    <button type="button" id="issue-stop-btn" onclick="stopIssueAnalysis()" style="background:#fff; color:#b91c1c; border:1px solid #fecaca; padding:9px 14px; border-radius:8px; font-size:0.65rem; font-weight:900; text-transform:uppercase; letter-spacing:0.8px; cursor:pointer; display:none; align-items:center; gap:8px;">
+                        <i class="fas fa-stop"></i> Stop
+                    </button>
+                    <button type="button" id="issue-rerun-btn" onclick="runIssueAnalysis()" style="background:#f97316; color:#fff; border:none; padding:9px 14px; border-radius:8px; font-size:0.65rem; font-weight:900; text-transform:uppercase; letter-spacing:0.8px; cursor:pointer; display:flex; align-items:center; gap:8px; box-shadow:0 8px 18px rgba(249,115,22,0.24);">
+                        <i class="fas fa-wand-magic-sparkles"></i> <span id="issue-rerun-label">Run Analisis Isu</span>
+                    </button>
+                </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:14px;">
+                <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px;">
+                    <div style="font-size:0.55rem; color:#94a3b8; font-weight:900; text-transform:uppercase; margin-bottom:6px;">Sumber Analisis</div>
+                    <div id="issue-source-count" style="font-size:0.75rem; color:#0f172a; font-weight:900;">0 video • 0 komentar</div>
+                    <div id="issue-source-note" style="font-size:0.62rem; color:#64748b; font-weight:700; margin-top:4px;">Tanggal aktif: {{ issue_date }}</div>
+                </div>
+                <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px;">
+                    <div style="font-size:0.55rem; color:#94a3b8; font-weight:900; text-transform:uppercase; margin-bottom:6px;">Model</div>
+                    <div id="issue-model-name" style="font-size:0.75rem; color:#0f172a; font-weight:900;">Belum tersedia</div>
+                    <div style="font-size:0.62rem; color:#64748b; font-weight:700; margin-top:4px;">Model ini dipakai untuk menyusun headline, ringkasan, narasi publik, dan rekomendasi.</div>
+                </div>
+                <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px;">
+                    <div style="font-size:0.55rem; color:#94a3b8; font-weight:900; text-transform:uppercase; margin-bottom:6px;">Terakhir Dijalankan</div>
+                    <div id="issue-generated-at" style="font-size:0.75rem; color:#0f172a; font-weight:900;">Belum ada hasil</div>
+                    <div id="issue-error" style="font-size:0.62rem; color:#64748b; font-weight:700; margin-top:4px;">Jika komentar bertambah, jalankan ulang analisis untuk refresh hasil.</div>
+                </div>
+            </div>
+
+            <div style="background:linear-gradient(180deg, #fff 0%, #fffdf8 100%); border:1px solid #fde7c7; border-radius:14px; padding:18px; color:#0f172a;">
+                <div id="issue-panel-loading" style="display:none; margin-bottom:12px; background:#fff7ed; border:1px dashed #fdba74; border-radius:10px; padding:12px; color:#9a3412;">
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <div style="width:18px; height:18px; border:2px solid #fdba74; border-top-color:#ea580c; border-radius:50%; animation: issueSpin 0.9s linear infinite;"></div>
+                            <div>
+                                <div style="font-size:0.72rem; font-weight:900;">ANALISIS ISU SEDANG DIPROSES</div>
+                                <div style="font-size:0.62rem; font-weight:800; color:#b45309;">Card dikunci sampai hasil baru selesai diproses.</div>
+                            </div>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <span id="issue-loading-elapsed" style="font-size:0.62rem; font-weight:900; color:#9a3412; background:#ffedd5; border:1px solid #fdba74; padding:4px 8px; border-radius:999px;">00:00 berjalan</span>
+                            <span id="issue-loading-eta" style="font-size:0.62rem; font-weight:900; color:#9a3412; background:#fff; border:1px solid #fdba74; padding:4px 8px; border-radius:999px;">Estimasi sisa 1-2 menit</span>
+                        </div>
+                    </div>
+                </div>
+                <div id="issue-panel-body" style="transition:opacity 0.2s ease;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:10px;">
+                    <div style="font-size:0.72rem; font-weight:900; text-transform:uppercase; letter-spacing:0.8px; color:#f97316;">Hasil Analisis Isu</div>
+                    <div style="font-size:0.58rem; color:#64748b; font-weight:800;">Tanggal aktif: {{ issue_date }}</div>
+                </div>
+                <div id="issue-headline" style="font-size:1.05rem; font-weight:900; line-height:1.35; margin-bottom:12px; color:#0f172a;">Belum ada headline isu.</div>
+                <div id="issue-summary" style="font-size:0.76rem; color:#334155; line-height:1.8; font-weight:700; margin-bottom:14px; background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:14px;">
+                    Hasil ringkasan isu akan muncul di sini setelah Gemini selesai membaca judul video dan komentar hari ini.
+                </div>
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px;">
+                    <div style="background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:14px; box-shadow:0 4px 14px rgba(15,23,42,0.04);">
+                        <div style="font-size:0.58rem; color:#94a3b8; font-weight:900; text-transform:uppercase; margin-bottom:8px;">Isu Dominan</div>
+                        <div id="issue-dominant-list" style="font-size:0.72rem; color:#1e293b; font-weight:700; line-height:1.75;">Belum ada hasil.</div>
+                    </div>
+                    <div style="background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:14px; box-shadow:0 4px 14px rgba(15,23,42,0.04);">
+                        <div style="font-size:0.58rem; color:#94a3b8; font-weight:900; text-transform:uppercase; margin-bottom:8px;">Narasi Publik</div>
+                        <div id="issue-response-list" style="font-size:0.72rem; color:#1e293b; font-weight:700; line-height:1.75;">Belum ada hasil.</div>
+                    </div>
+                    <div style="background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:14px; box-shadow:0 4px 14px rgba(15,23,42,0.04);">
+                        <div style="font-size:0.58rem; color:#94a3b8; font-weight:900; text-transform:uppercase; margin-bottom:8px;">Rekomendasi</div>
+                        <div id="issue-actions-list" style="font-size:0.72rem; color:#1e293b; font-weight:700; line-height:1.75;">Belum ada hasil.</div>
+                    </div>
+                </div>
+                <div style="margin-top:12px; background:#fff; border:1px solid #ddd6fe; border-radius:10px; padding:14px; box-shadow:0 4px 14px rgba(15,23,42,0.04);">
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; flex-wrap:wrap;">
+                        <div style="font-size:0.58rem; color:#5b21b6; font-weight:900; text-transform:uppercase;">Analisis Buzzer</div>
+                        <div style="font-size:0.52rem; color:#6d28d9; font-weight:900; background:#f5f3ff; border:1px solid #ddd6fe; padding:2px 6px; border-radius:999px;">Pihak Mana Diuntungkan?</div>
+                    </div>
+                    <div id="issue-buzzer-list" style="font-size:0.72rem; color:#1e293b; font-weight:700; line-height:1.75;">Card ini akan memetakan indikasi buzzer, pola narasi terkoordinasi, dan pihak yang kemungkinan diuntungkan atau dirugikan oleh arus percakapan.</div>
+                </div>
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:12px; margin-top:12px;">
+                    <div style="background:#fff; border:1px solid #fecaca; border-radius:10px; padding:14px; box-shadow:0 4px 14px rgba(15,23,42,0.04);">
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px;">
+                            <div style="font-size:0.58rem; color:#991b1b; font-weight:900; text-transform:uppercase;">Narasi Kontra Isu</div>
+                            <div style="font-size:0.52rem; color:#b91c1c; font-weight:900; background:#fef2f2; border:1px solid #fecaca; padding:2px 6px; border-radius:999px;">Subjek: Gerindra / Prabowo</div>
+                        </div>
+                        <div id="issue-counter-list" style="font-size:0.72rem; color:#1e293b; font-weight:700; line-height:1.75;">Card ini disiapkan untuk narasi tandingan terhadap isu negatif yang menyerang program Prabowo atau positioning Gerindra.</div>
+                    </div>
+                    <div style="background:#fff; border:1px solid #bbf7d0; border-radius:10px; padding:14px; box-shadow:0 4px 14px rgba(15,23,42,0.04);">
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px;">
+                            <div style="font-size:0.58rem; color:#166534; font-weight:900; text-transform:uppercase;">Narasi Penguatan</div>
+                            <div style="font-size:0.52rem; color:#15803d; font-weight:900; background:#f0fdf4; border:1px solid #bbf7d0; padding:2px 6px; border-radius:999px;">Pro Program</div>
+                        </div>
+                        <div id="issue-support-list" style="font-size:0.72rem; color:#1e293b; font-weight:700; line-height:1.75;">Card ini disiapkan untuk mengangkat narasi positif, penguatan framing, dan dukungan terhadap program prioritas yang sedang dibahas publik.</div>
+                    </div>
+                </div>
+                <div style="margin-top:12px; font-size:0.62rem; color:#64748b; font-weight:700;">Sumber analisis mengambil keyword scraping, judul video, tanggal upload, dan komentar pada tanggal aktif.</div>
+                </div>
+            </div>
         </div>
     </div>
 </div>
@@ -111,6 +248,7 @@
 <style>
     @keyframes pulse { 0%{opacity:1;} 50%{opacity:0.6;} 100%{opacity:1;} }
     @keyframes fadeIn { from{opacity:0; transform:translateY(5px);} to{opacity:1; transform:translateY(0);} }
+    @keyframes issueSpin { from{transform:rotate(0deg);} to{transform:rotate(360deg);} }
     .deep-row:hover { background: #fbfcfd; }
     ::-webkit-scrollbar { height: 4px; width: 4px; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
@@ -118,20 +256,69 @@
 
 <script>
     let currentDeepData = [];
-    let isCommentView = false;
+    let activeDashboardTab = 'issue';
+    let issueDate = '{{ issue_date }}';
+    let issueAnalysis = JSON.parse('{{ issue_analysis_json|escapejs }}');
+    let issuePollTimer = null;
+    let issueLoadingTicker = null;
+    let issueLoadingStartedAt = null;
 
-    function toggleViewMode(date) {
-        if (!isCommentView) { revealAllComments(date); } else { hideDeepDive(); }
+    function setTabButtonState(activeKey) {
+        document.querySelectorAll('.monitor-tab').forEach(btn => {
+            btn.style.background = '#fff';
+            btn.style.color = '#64748b';
+            btn.style.border = '1px solid #e2e8f0';
+        });
+
+        const activeBtn = document.getElementById(`tab-${activeKey}`);
+        if (activeBtn) {
+            activeBtn.style.background = activeKey === 'issue' ? '#0f172a' : '#ff0000';
+            activeBtn.style.color = '#fff';
+            activeBtn.style.border = 'none';
+        }
+    }
+
+    async function activateDashboardTab(tabKey) {
+        activeDashboardTab = tabKey;
+        setTabButtonState(tabKey);
+
+        const gridSection = document.getElementById('grid-log-section');
+        const deepSection = document.getElementById('deep-dive-section');
+        const issueSection = document.getElementById('issue-section');
+
+        if (tabKey === 'content') {
+            gridSection.style.display = 'block';
+            deepSection.style.display = 'none';
+            issueSection.style.display = 'none';
+            return;
+        }
+
+        if (tabKey === 'comment') {
+            issueSection.style.display = 'none';
+            await revealAllComments('{{ summary_list.0.date|date:"Y-m-d" }}');
+            return;
+        }
+
+        if (tabKey === 'issue') {
+            gridSection.style.display = 'none';
+            deepSection.style.display = 'none';
+            issueSection.style.display = 'block';
+            renderIssueAnalysis(issueAnalysis);
+            if (issueAnalysis.exists && (issueAnalysis.status === 'Pending' || issueAnalysis.status === 'Running')) {
+                startIssuePolling();
+            }
+        }
     }
 
     async function revealAllComments(date) {
         const gridSection = document.getElementById('grid-log-section');
         const deepSection = document.getElementById('deep-dive-section');
+        const issueSection = document.getElementById('issue-section');
         const tbody = document.getElementById('deep-tbody');
-        const btn = document.getElementById('btn-context');
         gridSection.style.display = 'none';
         deepSection.style.display = 'block';
-        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+        issueSection.style.display = 'none';
+        tbody.innerHTML = "<tr><td colspan='4' style='padding:2rem; text-align:center; color:#94a3b8; font-weight:800;'>MEMUAT DATA KOMENTAR...</td></tr>";
         try {
             const res = await fetch(`/view_data/0/?date=${date}`);
             const result = await res.json();
@@ -139,11 +326,8 @@
                 currentDeepData = result.data;
                 document.getElementById('deep-count').innerText = result.total;
                 renderTable(result.data);
-                btn.innerHTML = '<i class="fas fa-video"></i> KONTEN HARIAN';
-                btn.style.background = '#0f172a';
-                isCommentView = true;
             }
-        } catch(e) { tbody.innerHTML = '<tr><td>ERROR</td></tr>'; }
+        } catch(e) { tbody.innerHTML = '<tr><td colspan=\"4\" style=\"padding:2rem; text-align:center; color:#ef4444; font-weight:800;\">ERROR</td></tr>'; }
     }
 
     function renderTable(data) {
@@ -204,22 +388,244 @@
                 </td>
             </tr>`;
         });
-        tbody.innerHTML = html;
+        tbody.innerHTML = html || "<tr><td colspan='4' style='padding:2rem; text-align:center; color:#94a3b8; font-weight:800;'>DATA KOMENTAR TIDAK DITEMUKAN.</td></tr>";
     }
 
     function filterDeepTable() {
         const q = document.getElementById('deep-search').value.toLowerCase();
-        const filtered = currentDeepData.filter(r => r.isi_komentar.toLowerCase().includes(q) || r.task__query.toLowerCase().includes(q));
+        const filtered = currentDeepData.filter(r => (r.isi_komentar || '').toLowerCase().includes(q));
         renderTable(filtered);
     }
 
-    function hideDeepDive() {
-        document.getElementById('grid-log-section').style.display = 'block';
-        document.getElementById('deep-dive-section').style.display = 'none';
-        const btn = document.getElementById('btn-context');
-        btn.innerHTML = '<i class="fas fa-comments"></i> KOMEN HARIAN';
-        btn.style.background = '#ff0000';
-        isCommentView = false;
+    async function copyDailyContentLinks() {
+        const links = Array.from(document.querySelectorAll('#grid-log-section a[data-copy-link]'))
+            .map(el => el.getAttribute('data-copy-link'))
+            .filter(Boolean);
+
+        if (!links.length) {
+            alert('Belum ada link konten untuk disalin.');
+            return;
+        }
+
+        const text = links.join('\n');
+        try {
+            await navigator.clipboard.writeText(text);
+            alert(`${links.length} link berhasil disalin.`);
+        } catch (e) {
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            temp.style.position = 'fixed';
+            temp.style.opacity = '0';
+            document.body.appendChild(temp);
+            temp.focus();
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            alert(`${links.length} link berhasil disalin.`);
+        }
+    }
+
+    async function copyDailyComments() {
+        if (!currentDeepData.length) {
+            alert('Belum ada data komentar untuk disalin.');
+            return;
+        }
+
+        const rows = currentDeepData.map(row => {
+            const videoTitle = row.video__judul || '-';
+            const commentText = (row.isi_komentar || '-').replace(/\s+/g, ' ').trim();
+            return `Konten: ${videoTitle}\nKomentar: ${commentText}`;
+        });
+
+        const text = rows.join('\n\n');
+        try {
+            await navigator.clipboard.writeText(text);
+            alert(`${rows.length} data komentar berhasil disalin.`);
+        } catch (e) {
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            temp.style.position = 'fixed';
+            temp.style.opacity = '0';
+            document.body.appendChild(temp);
+            temp.focus();
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            alert(`${rows.length} data komentar berhasil disalin.`);
+        }
+    }
+
+    function renderIssueList(items, emptyText = 'Belum ada hasil.') {
+        if (!items || !items.length) return emptyText;
+        return items.map((item, idx) => `<div style="display:flex; align-items:flex-start; gap:8px; margin-bottom:8px;"><span style="background:#fff7ed; color:#c2410c; min-width:22px; height:22px; border-radius:999px; display:inline-flex; align-items:center; justify-content:center; font-weight:900; font-size:0.62rem;">${idx + 1}</span><span>${item}</span></div>`).join('');
+    }
+
+    function formatIssueDuration(totalSeconds) {
+        const minutes = Math.floor(totalSeconds / 60).toString().padStart(2, '0');
+        const seconds = Math.floor(totalSeconds % 60).toString().padStart(2, '0');
+        return `${minutes}:${seconds}`;
+    }
+
+    function estimateIssueEta() {
+        const sourceVideos = issueAnalysis.source_videos || 0;
+        const sourceComments = issueAnalysis.source_comments || 0;
+        const estimatedSeconds = Math.max(45, Math.min(240, 35 + (sourceVideos * 2) + Math.floor(sourceComments / 40)));
+        return estimatedSeconds;
+    }
+
+    function stopIssueLoadingTicker() {
+        if (issueLoadingTicker) {
+            clearInterval(issueLoadingTicker);
+            issueLoadingTicker = null;
+        }
+    }
+
+    function updateIssueLoadingTicker() {
+        if (!issueLoadingStartedAt) return;
+        const elapsedSeconds = Math.max(0, Math.floor((Date.now() - issueLoadingStartedAt) / 1000));
+        const estimatedSeconds = estimateIssueEta();
+        const remainingSeconds = Math.max(0, estimatedSeconds - elapsedSeconds);
+        const elapsedEl = document.getElementById('issue-loading-elapsed');
+        const etaEl = document.getElementById('issue-loading-eta');
+        if (elapsedEl) elapsedEl.innerText = `${formatIssueDuration(elapsedSeconds)} berjalan`;
+        if (etaEl) {
+            etaEl.innerText = remainingSeconds > 0
+                ? `Estimasi sisa ${Math.ceil(remainingSeconds / 60)} menit`
+                : 'Hampir selesai...';
+        }
+    }
+
+    function startIssueLoadingTicker() {
+        if (!issueLoadingStartedAt) issueLoadingStartedAt = Date.now();
+        stopIssueLoadingTicker();
+        updateIssueLoadingTicker();
+        issueLoadingTicker = setInterval(updateIssueLoadingTicker, 1000);
+    }
+
+    function renderIssueAnalysis(data) {
+        issueAnalysis = data || issueAnalysis;
+        const statusMap = {
+            Pending: { label: 'MENUNGGU', bg: '#fff7ed', color: '#c2410c', border: '#fdba74' },
+            Running: { label: 'ANALISIS BERJALAN', bg: '#eff6ff', color: '#1d4ed8', border: '#93c5fd' },
+            Completed: { label: 'SIAP', bg: '#f0fdf4', color: '#15803d', border: '#86efac' },
+            Stopped: { label: 'DIHENTIKAN', bg: '#f8fafc', color: '#475569', border: '#cbd5e1' },
+            Error: { label: 'ERROR', bg: '#fef2f2', color: '#b91c1c', border: '#fca5a5' },
+            Empty: { label: 'KOSONG', bg: '#f8fafc', color: '#475569', border: '#cbd5e1' }
+        };
+        const style = statusMap[issueAnalysis.status] || statusMap.Pending;
+        const badge = document.getElementById('issue-status-badge');
+        const panelLoading = document.getElementById('issue-panel-loading');
+        const panelBody = document.getElementById('issue-panel-body');
+        const rerunBtn = document.getElementById('issue-rerun-btn');
+        const rerunLabel = document.getElementById('issue-rerun-label');
+        const stopBtn = document.getElementById('issue-stop-btn');
+
+        badge.innerText = style.label;
+        badge.style.background = style.bg;
+        badge.style.color = style.color;
+        badge.style.borderColor = style.border;
+
+        document.getElementById('issue-source-count').innerText = `${issueAnalysis.source_videos || 0} video • ${issueAnalysis.source_comments || 0} komentar`;
+        document.getElementById('issue-model-name').innerText = issueAnalysis.model_name || 'Belum tersedia';
+        document.getElementById('issue-generated-at').innerText = issueAnalysis.generated_at || 'Belum ada hasil';
+        document.getElementById('issue-error').innerText = issueAnalysis.error_message || 'Jika komentar bertambah, jalankan ulang analisis untuk refresh hasil.';
+        document.getElementById('issue-headline').innerText = issueAnalysis.headline || 'Belum ada headline isu.';
+        document.getElementById('issue-summary').innerText = issueAnalysis.summary || 'Hasil ringkasan isu akan muncul di sini setelah Gemini selesai membaca judul video dan komentar hari ini.';
+        document.getElementById('issue-dominant-list').innerHTML = renderIssueList(issueAnalysis.dominant_issues);
+        document.getElementById('issue-response-list').innerHTML = renderIssueList(issueAnalysis.public_response);
+        document.getElementById('issue-actions-list').innerHTML = renderIssueList(issueAnalysis.recommended_actions);
+        document.getElementById('issue-counter-list').innerHTML = renderIssueList(issueAnalysis.counter_issue, 'Card ini disiapkan untuk narasi tandingan terhadap isu negatif yang menyerang program Prabowo atau positioning Gerindra.');
+        document.getElementById('issue-support-list').innerHTML = renderIssueList(issueAnalysis.support_issue, 'Card ini disiapkan untuk mengangkat narasi positif, penguatan framing, dan dukungan terhadap program prioritas yang sedang dibahas publik.');
+        document.getElementById('issue-buzzer-list').innerHTML = renderIssueList(issueAnalysis.buzzer_analysis, 'Card ini akan memetakan indikasi buzzer, pola narasi terkoordinasi, dan pihak yang kemungkinan diuntungkan atau dirugikan oleh arus percakapan.');
+
+        const isBusy = issueAnalysis.exists && (issueAnalysis.status === 'Pending' || issueAnalysis.status === 'Running');
+        panelLoading.style.display = isBusy ? 'block' : 'none';
+        panelBody.style.opacity = isBusy ? '0.55' : '1';
+        panelBody.style.pointerEvents = isBusy ? 'none' : 'auto';
+        rerunBtn.disabled = isBusy;
+        rerunBtn.style.cursor = isBusy ? 'not-allowed' : 'pointer';
+        rerunBtn.style.opacity = isBusy ? '0.7' : '1';
+        rerunLabel.innerText = issueAnalysis.exists ? 'Run Analisis Isu Ulang' : 'Run Analisis Isu';
+        stopBtn.style.display = isBusy ? 'inline-flex' : 'none';
+        stopBtn.disabled = !isBusy;
+        stopBtn.style.cursor = isBusy ? 'pointer' : 'not-allowed';
+        stopBtn.style.opacity = isBusy ? '1' : '0.7';
+        if (isBusy) {
+            startIssueLoadingTicker();
+        } else {
+            issueLoadingStartedAt = null;
+            stopIssueLoadingTicker();
+        }
+    }
+
+    async function fetchIssueAnalysis() {
+        try {
+            const res = await fetch(`/issue_analysis/?date=${issueDate}`);
+            const result = await res.json();
+            if (result.success) {
+                renderIssueAnalysis(result.analysis);
+                if (result.analysis.status !== 'Pending' && result.analysis.status !== 'Running') {
+                    stopIssuePolling();
+                }
+            }
+        } catch (e) {
+            stopIssuePolling();
+        }
+    }
+
+    function startIssuePolling() {
+        stopIssuePolling();
+        issuePollTimer = setInterval(fetchIssueAnalysis, 5000);
+    }
+
+    function stopIssuePolling() {
+        if (issuePollTimer) {
+            clearInterval(issuePollTimer);
+            issuePollTimer = null;
+        }
+    }
+
+    async function runIssueAnalysis() {
+        const rerunBtn = document.getElementById('issue-rerun-btn');
+        rerunBtn.disabled = true;
+        rerunBtn.style.cursor = 'not-allowed';
+        try {
+            const res = await fetch("{% url 'run_issue_analysis' %}", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "X-CSRFToken": '{{ csrf_token }}' },
+                body: JSON.stringify({ date: issueDate })
+            });
+            const result = await res.json();
+            if (result.success) {
+                issueLoadingStartedAt = Date.now();
+                renderIssueAnalysis(result.analysis);
+                startIssuePolling();
+            }
+        } catch (e) {
+            rerunBtn.disabled = false;
+            rerunBtn.style.cursor = 'pointer';
+        }
+    }
+
+    async function stopIssueAnalysis() {
+        const stopBtn = document.getElementById('issue-stop-btn');
+        stopBtn.disabled = true;
+        stopBtn.style.cursor = 'not-allowed';
+        try {
+            const res = await fetch("{% url 'stop_issue_analysis' %}", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "X-CSRFToken": '{{ csrf_token }}' },
+                body: JSON.stringify({ date: issueDate })
+            });
+            const result = await res.json();
+            if (result.success) {
+                stopIssuePolling();
+                renderIssueAnalysis(result.analysis);
+            }
+        } catch (e) {
+            stopBtn.disabled = false;
+            stopBtn.style.cursor = 'pointer';
+        }
     }
 
     function updateDate() {
@@ -254,5 +660,10 @@
         });
     }
     setInterval(updateDate, 60000); updateDate();
+    setTabButtonState(activeDashboardTab);
+    renderIssueAnalysis(issueAnalysis);
+    if (issueAnalysis.exists && (issueAnalysis.status === 'Pending' || issueAnalysis.status === 'Running')) {
+        startIssuePolling();
+    }
 </script>
 {% endblock %}

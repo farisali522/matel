@@ -6,6 +6,9 @@
 <!-- HEADER DASHBOARD (RESPONSIVE) -->
 <div style="margin-bottom: 2.5rem; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:20px;">
     <div style="flex:1; min-width:250px;">
+        <a href="{% url 'dashboard' %}" style="text-decoration:none; color:var(--text-muted); font-size:0.7rem; font-weight:800; display:flex; align-items:center; gap:6px; margin-bottom:8px;">
+            <i class="fas fa-arrow-left"></i> BACK TO DASHBOARD
+        </a>
         <h1 style="font-size:1.6rem; font-weight:800; color:var(--text-heading); letter-spacing:-0.5px;">YouTube Engine</h1>
         <p style="color:var(--text-muted); font-size:0.8rem; margin-top:4px; font-weight:600;">MATEL Analytics Lab</p>
     </div>
@@ -97,6 +100,9 @@
         history.forEach((item, idx) => {
             let statusMarkup = "";
             let statusText = item.status.toUpperCase();
+            const isAiRunning = item.status && item.status.startsWith('Analyzing');
+            const scrapeReady = item.status === 'Completed' || isAiRunning || item.is_analyzed;
+            const canRunIndobert = item.status === 'Completed' && !item.is_analyzed;
             
             if(item.status === 'Running' || item.status.startsWith('Analyzing')) {
                 statusMarkup = `<span class="st-badge running"><i class="fas fa-circle-notch fa-spin"></i> ${statusText}</span>`;
@@ -187,10 +193,19 @@
                                 <i class="fas fa-angry"></i> ${stats.Negative}
                             </div>
                          </div>
+                         ${isAiRunning ?
+                            `<div style="margin-top:8px; font-size:0.55rem; color:#2563eb; font-weight:800;">INDOBERT SEDANG MEMPROSES DATASET INI</div>` :
+                            item.is_analyzed ?
+                            `<div style="margin-top:8px; font-size:0.55rem; color:#475569; font-weight:800;">SENTIMENT ANALYSIS SUDAH DIJALANKAN</div>` :
+                            (scrapeReady ? 
+                                `<div style="margin-top:8px; font-size:0.55rem; color:#15803d; font-weight:800;">DATA SIAP UNTUK INDOBERT</div>` :
+                                `<div style="margin-top:8px; font-size:0.55rem; color:#b91c1c; font-weight:800;">TUNGGU SCRAPING COMPLETE SEBELUM MENJALANKAN INDOBERT</div>`
+                            )
+                         }
                     </td>
                     <td style="padding: 1.25rem 1rem; text-align:right;">
                         <div style="display:flex; justify-content:flex-end; gap:6px;">
-                            <button onclick="runSentiment(${item.task_id})" class="act-link" style="color:#2563eb;" title="Analyze Sentiment"><i class="fas fa-brain"></i></button>
+                            <button onclick="runSentiment(${item.task_id}, ${scrapeReady}, ${item.is_analyzed})" class="act-link ${canRunIndobert ? '' : 'act-link-disabled'}" style="color:${item.is_analyzed ? '#16a34a' : (canRunIndobert ? '#2563eb' : '#cbd5e1')};" title="${item.is_analyzed ? 'Sentiment Analysis sudah dijalankan' : (scrapeReady ? 'Analyze Sentiment' : 'Menunggu scraping selesai')}" ${canRunIndobert ? '' : 'disabled'}><i class="fas ${item.is_analyzed ? 'fa-check-circle' : 'fa-brain'}"></i></button>
                             <a href="/youtube_detail/${item.task_id}/" class="act-link" title="Full Report"><i class="fas fa-file-invoice"></i></a>
                             <a href="/export_excel/${item.task_id}/" class="act-link" style="color:#10b981;" title="Export Excel"><i class="fas fa-file-excel"></i></a>
                             <button onclick="deleteDataset('${item.task_id}')" class="act-link" style="color:#ef4444;" title="Purge"><i class="fas fa-trash-alt"></i></button>
@@ -203,11 +218,20 @@
         document.getElementById('stat-total-data').innerText = history.reduce((acc, curr) => acc + (curr.count || 0), 0).toLocaleString();
     }
 
-    async function runSentiment(task_id) {
+    async function runSentiment(task_id, scrapeReady, isAnalyzed) {
+        if(!scrapeReady) {
+            alert("Data belum siap. Tunggu status scraping menjadi COMPLETE sebelum menjalankan IndoBERT.");
+            return;
+        }
+        if(isAnalyzed) {
+            alert("Sentiment Analysis sudah dijalankan untuk dataset ini dan dikunci agar tidak diproses dua kali.");
+            return;
+        }
         if(!confirm("RUN AI SENTIMENT CLASSIFICATION? (IndoBERT Engine)")) return;
         const res = await fetch(`/run_sentiment/${task_id}/`);
         const data = await res.json();
         if(data.success) { updateStatus(); }
+        else if (data.error) { alert(data.error); }
     }
 
     window.openedVidStats = window.openedVidStats || new Set();
@@ -238,6 +262,8 @@
     .vid-btn:hover { background: #f8fafc; color: #0f172a; border-color: #cbd5e1;}
     .act-link { background: #fff; border: 1px solid #f1f5f9; color: #94a3b8; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; border-radius: 4px; cursor: pointer; text-decoration: none; transition: 0.2s;}
     .act-link:hover { background: #f8fafc; border-color: #e2e8f0; color: #0f172a; transform: translateY(-1px); border-bottom: 2px solid var(--accent); }
+    .act-link-disabled { cursor: not-allowed; opacity: 0.55; }
+    .act-link-disabled:hover { background: #fff; border-color: #f1f5f9; color: #cbd5e1; transform: none; border-bottom: 1px solid #f1f5f9; }
     .responsive-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 1.5rem; align-items: flex-end; }
     @media (max-width: 1024px) { .responsive-grid { grid-template-columns: 1fr 1fr; gap: 1rem; } .form-group-main { grid-column: span 2; } }
     @media (max-width: 550px) { 

@@ -10,3 +10,9 @@ webdriver-manager
 sqlparse
 asgiref
 tzdata
+yt-dlp
+transformers
+torch
+google-generativeai
+django-jazzmin
+reportlab

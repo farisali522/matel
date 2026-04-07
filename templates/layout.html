@@ -6,6 +6,11 @@
     <title>{% block title %}MATEL - John Administrator{% endblock %}</title>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        if (window.innerWidth > 768 && localStorage.getItem('matel_sidebar_collapsed') === 'true') {
+            document.documentElement.classList.add('sidebar-pref-collapsed');
+        }
+    </script>
     <style>
         :root { 
             --primary: #0f172a;        /* Deep Navy / Dark Base */
@@ -89,6 +94,7 @@
         }
 
         @media (min-width: 769px) {
+            .sidebar-pref-collapsed .sidebar,
             .sidebar.collapsed { 
                 margin-left: calc(-1 * var(--sidebar-width)); 
                 transform: translateX(-100%);
@@ -164,6 +170,16 @@
         // TOGGLE ENGINE
         const toggleBtn = document.getElementById('sidebar-toggle');
         const sidebar = document.querySelector('.sidebar');
+        const SIDEBAR_STATE_KEY = 'matel_sidebar_collapsed';
+
+        function applyDesktopSidebarState() {
+            if (window.innerWidth <= 768) return;
+            const isCollapsed = localStorage.getItem(SIDEBAR_STATE_KEY) === 'true';
+            document.documentElement.classList.toggle('sidebar-pref-collapsed', isCollapsed);
+            sidebar.classList.toggle('collapsed', isCollapsed);
+        }
+
+        applyDesktopSidebarState();
         
         toggleBtn.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -171,12 +187,22 @@
                 sidebar.classList.toggle('active');
             } else {
                 sidebar.classList.toggle('collapsed');
+                const isCollapsed = sidebar.classList.contains('collapsed');
+                document.documentElement.classList.toggle('sidebar-pref-collapsed', isCollapsed);
+                localStorage.setItem(SIDEBAR_STATE_KEY, isCollapsed ? 'true' : 'false');
             }
         });
 
         document.addEventListener('click', (e) => {
             if (window.innerWidth <= 768 && !sidebar.contains(e.target) && sidebar.classList.contains('active')) {
                 sidebar.classList.remove('active');
+            }
+        });
+
+        window.addEventListener('resize', () => {
+            if (window.innerWidth > 768) {
+                sidebar.classList.remove('active');
+                applyDesktopSidebarState();
             }
         });
 
